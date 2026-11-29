@@ -12,6 +12,11 @@ class CustomerBase(BaseModel):
     email: Optional[EmailStr] = None
     address: Optional[str] = None
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_empty_email(cls, value):
+        return value or None
+
 class CustomerCreate(CustomerBase):
     @field_validator("pan")
     @classmethod
@@ -49,7 +54,13 @@ class CustomerUpdate(BaseModel):
             raise ValueError("Phone must include a country code and 10-digit number")
         return value
     address: Optional[str] = None
+
     kyc_status: Optional[str] = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_empty_email(cls, value):
+        return value or None
 
     @field_validator("pan")
     @classmethod

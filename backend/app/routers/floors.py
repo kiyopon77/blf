@@ -60,7 +60,6 @@ def get_floors(
     user=Depends(get_current_user)
 ):
     scoped_society_id = get_effective_society_id(user, society_id)
-    expire_due_holds(db, scoped_society_id)
     query = db.query(Floor)
     if scoped_society_id is not None:
         query = query.join(Plot, Floor.plot_id == Plot.plot_id).filter(Plot.society_id == scoped_society_id)

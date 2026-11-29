@@ -24,6 +24,11 @@ class BrokerBase(BaseModel):
 
     user_id: int
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_empty_email(cls, value):
+        return value or None
+
     @field_validator("pan")
     @classmethod
     def validate_pan(cls, value: Optional[str]):
@@ -57,6 +62,11 @@ class BrokerUpdate(BaseModel):
 
     user_id: Optional[int] = None
     society_id: Optional[int] = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_empty_email(cls, value):
+        return value or None
 
     @field_validator("pan")
     @classmethod

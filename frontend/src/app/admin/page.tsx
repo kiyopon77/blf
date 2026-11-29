@@ -51,15 +51,24 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (!society) { setDashboard(null); return }
-    Promise.all([getDashboard(society), getPlots(society), getSales(society), getCustomers(society), getBrokers(society)])
-      .then(([summary, plotRows, saleRows, customers, brokers]) => {
-        setDashboard(summary)
-        setPlots(plotRows)
-        setSales(saleRows as SaleSummary[])
-        setCustomerCount(customers.length)
-        setBrokerCount(brokers.length)
+    let active = true
+    setError("")
+    setDashboard(null)
+
+    getDashboard(society)
+      .then((summary) => { if (active) setDashboard(summary) })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Dashboard data could not be loaded") })
+
+    Promise.allSettled([getPlots(society), getSales(society), getCustomers(society), getBrokers(society)])
+      .then(([plotResult, saleResult, customerResult, brokerResult]) => {
+        if (!active) return
+        if (plotResult.status === "fulfilled") setPlots(plotResult.value)
+        if (saleResult.status === "fulfilled") setSales(saleResult.value as SaleSummary[])
+        if (customerResult.status === "fulfilled") setCustomerCount(customerResult.value.length)
+        if (brokerResult.status === "fulfilled") setBrokerCount(brokerResult.value.length)
       })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "Dashboard data could not be loaded"))
+
+    return () => { active = false }
   }, [society])
 
   const statusData = useMemo(() => dashboard ? [
