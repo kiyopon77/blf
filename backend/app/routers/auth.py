@@ -1,13 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Cookie, Request
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_admin, is_admin
+from app.core.dependencies import get_current_user, require_admin, require_super_admin, require_recent_password, is_admin
 from app.services.auth import authenticate_user, create_user, generate_tokens, get_user_by_id
 from app.services.auth_guard import auth_guard
-from app.schemas.user import LoginRequest, TokenResponse, UserCreate, UserResponse, UserUpdate
-from app.core.security import decode_token
+from app.schemas.user import LoginRequest, TokenResponse, UserCreate, UserResponse, UserUpdate, PasswordConfirmRequest, ReauthResponse
+from app.core.security import decode_token, verify_password, create_reauth_token, hash_password
+from app.models.society import Society
+from app.models.user import User
 from app.core.config import settings
 from typing import Optional
+from app.services.audit import write_audit_log
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -23,6 +26,22 @@ def _build_key(prefix: str, request: Request, identity: str) -> str:
     return f"{prefix}:{_client_ip(request)}:{identity.lower()}"
 
 
+def _cookie_options(request: Request) -> dict:
+    """Keep production cookies secure while allowing local HTTP development."""
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    request_is_https = request.url.scheme == "https" or (
+        settings.TRUST_X_FORWARDED_FOR and forwarded_proto == "https"
+    )
+    secure = settings.COOKIE_SECURE and request_is_https
+    return {
+        "httponly": True,
+        "secure": secure,
+        "samesite": settings.COOKIE_SAMESITE if secure else "lax",
+        "max_age": settings.SESSION_LIFETIME_DAYS * 24 * 60 * 60,
+        "path": "/",
+    }
+
+
 # ── Login ──────────────────────────────────────────────────────────────
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
@@ -35,6 +54,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     )
 
     if not allowed:
+        write_audit_log(db, action="LOGIN", method="POST", path="/auth/login", status_code=429, outcome="FAILED", ip_address=_client_ip(request), user_agent=request.headers.get("user-agent"), detail=f"Rate limited login for {payload.email}")
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Too many login attempts. Try again in {retry_after} seconds"
@@ -49,6 +69,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
             max_attempts=settings.AUTH_LOGIN_MAX_ATTEMPTS,
             lockout_seconds=settings.AUTH_LOCKOUT_SECONDS,
         )
+        write_audit_log(db, action="LOGIN", method="POST", path="/auth/login", status_code=401, outcome="FAILED", ip_address=_client_ip(request), user_agent=request.headers.get("user-agent"), detail=f"Invalid login for {payload.email}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
@@ -57,15 +78,13 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     auth_guard.reset(throttle_key)
 
     tokens = generate_tokens(user)
+    write_audit_log(db, action="LOGIN", method="POST", path="/auth/login", status_code=200, outcome="SUCCESS", user=user, ip_address=_client_ip(request), user_agent=request.headers.get("user-agent"))
 
     # refresh token goes in httpOnly cookie — JS cannot touch this
     response.set_cookie(
         key="refresh_token",
         value=tokens["refresh_token"],
-        httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE,
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+        **_cookie_options(request),
     )
 
     return {
@@ -157,10 +176,7 @@ def refresh_token(
     response.set_cookie(
         key="refresh_token",
         value=tokens["refresh_token"],
-        httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE,
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+        **_cookie_options(request),
     )
 
     return {
@@ -172,13 +188,28 @@ def refresh_token(
 
 # ── Logout ──────────────────────────────────────────────────────────────
 @router.post("/logout")
-def logout(response: Response):
+def logout(request: Request, response: Response):
+    cookie_options = _cookie_options(request)
     response.delete_cookie(
         "refresh_token",
-        samesite=settings.COOKIE_SAMESITE,
-        secure=settings.COOKIE_SECURE,
+        path="/",
+        samesite=cookie_options["samesite"],
+        secure=cookie_options["secure"],
     )
     return {"message": "Logged out successfully"}
+
+
+@router.post("/confirm-password", response_model=ReauthResponse)
+def confirm_password(payload: PasswordConfirmRequest, current_user=Depends(get_current_user)):
+    if not verify_password(payload.password, current_user.hashed_password):
+        raise HTTPException(status_code=401, detail="Password is incorrect")
+    return {"reauth_token": create_reauth_token({"sub": str(current_user.user_id)})}
+
+
+@router.post("/require-recent-password", status_code=status.HTTP_204_NO_CONTENT)
+def require_recent_password_for_export(_: User = Depends(require_recent_password)):
+    """Prompts through the normal 428 flow before client-side sensitive exports."""
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/user/{user_id}", response_model=UserResponse)
@@ -212,7 +243,8 @@ def get_me(current_user=Depends(get_current_user)):
 def create_new_user(
     user_data: UserCreate,
     db: Session = Depends(get_db),
-    admin=Depends(require_admin)
+    admin=Depends(require_super_admin),
+    confirmed=Depends(require_recent_password),
 ):
     return create_user(db, user_data)
 
@@ -232,7 +264,8 @@ def update_user(
     user_id: int,
     data: UserUpdate,
     db: Session = Depends(get_db),
-    admin=Depends(require_admin)
+    admin=Depends(require_super_admin),
+    confirmed=Depends(require_recent_password),
 ):
     from app.models.user import User
     user = db.query(User).filter(User.user_id == user_id).first()
@@ -254,8 +287,18 @@ def update_user(
                 detail="Email already in use"
             )
 
-    for key, value in data.model_dump(exclude_none=True).items():
+    values = data.model_dump(exclude_none=True)
+    society_ids = values.pop("society_ids", None)
+    password = values.pop("password", None)
+    if password:
+        user.hashed_password = hash_password(password)
+    for key, value in values.items():
         setattr(user, key, value)
+
+    if society_ids is not None:
+        user.societies = db.query(Society).filter(
+            Society.society_id.in_(society_ids), Society.is_archived.is_(False)
+        ).all() if society_ids else []
 
     db.commit()
     db.refresh(user)

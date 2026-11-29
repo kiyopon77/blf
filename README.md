@@ -1,5 +1,31 @@
 # BLF Real Estate — Full Stack Project
 
+## Local development with hot reload
+
+The active local development setup runs only PostgreSQL in Docker. The backend and frontend run directly so source changes reload automatically.
+
+```powershell
+# First-time dependency setup
+cd frontend
+npm ci
+cd ..\backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd ..
+
+# Start database, backend, and frontend
+powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
+```
+
+Local URLs:
+
+- Frontend: `http://localhost:3002`
+- Backend: `http://localhost:8000`
+- API documentation: `http://localhost:8000/docs`
+- PostgreSQL: `127.0.0.1:5434`
+
+The ports avoid unrelated local services already using `3000` and `5432`. Development logs are written to `.dev/`. The isolated development database can be seeded with `dbms/db/sample-data.sql`; do not load sample data into an existing or production database.
+
 ## Project Structure
 
 ```

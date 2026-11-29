@@ -15,6 +15,7 @@ class SocietyResponse(BaseModel):
     society_name: Optional[str] = None
     address: Optional[str] = None
     created_at: datetime
+    is_archived: bool = False
 
     class Config:
         from_attributes = True

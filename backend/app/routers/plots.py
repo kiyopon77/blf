@@ -8,6 +8,8 @@ from app.models.sale import Sale
 from app.models.broker import Broker
 from app.models.user import User
 from app.models.floor_log import FloorStatusLog
+from app.models.hold import FloorHold, HoldStatus
+from app.services.holds import expire_due_holds
 from app.schemas.plot import PlotCreate, PlotUpdate, PlotResponse, PlotMatrixResponse, FloorMatrixItem
 from app.schemas.floor import FloorResponse
 from typing import List, Optional
@@ -23,6 +25,7 @@ def get_plots_matrix(
     user=Depends(get_current_user)
 ):
     scoped_society_id = get_effective_society_id(user, society_id)
+    expire_due_holds(db, scoped_society_id)
     plots_query = db.query(Plot)
     if scoped_society_id is not None:
         plots_query = plots_query.filter(Plot.society_id == scoped_society_id)
@@ -42,6 +45,10 @@ def get_plots_matrix(
             
             last_changed_by = None
             last_changed_at = None
+            hold_customer_name = None
+            hold_expires_at = None
+            active_hold_id = None
+            hold_created_by = None
 
             if floor.active_sale_id:
                 sale = db.query(Sale).filter(Sale.sale_id == floor.active_sale_id).first()
@@ -50,6 +57,18 @@ def get_plots_matrix(
                     broker = db.query(Broker).filter(Broker.broker_id == sale.broker_id).first()
                     if broker:
                         broker_name = broker.broker_name
+
+            active_hold = db.query(FloorHold).filter(
+                FloorHold.floor_id == floor.floor_id,
+                FloorHold.status == HoldStatus.ACTIVE,
+            ).first()
+            if active_hold:
+                active_hold_id = active_hold.hold_id
+                hold_created_by = active_hold.created_by
+                hold_customer_name = active_hold.customer_name
+                hold_expires_at = active_hold.expires_at
+                if active_hold.broker:
+                    broker_name = active_hold.broker.broker_name
                         
 
             last_log = db.query(FloorStatusLog).filter(
@@ -70,7 +89,11 @@ def get_plots_matrix(
                 sale_status=sale_status,
                 broker_name=broker_name,
                 last_changed_by=last_changed_by,
-                last_changed_at=last_changed_at
+                last_changed_at=last_changed_at,
+                hold_customer_name=hold_customer_name,
+                hold_expires_at=hold_expires_at,
+                active_hold_id=active_hold_id,
+                hold_created_by=hold_created_by,
             ))
 
         result.append(PlotMatrixResponse(
@@ -133,6 +156,13 @@ def update_plot(plot_id: int, data: PlotUpdate, db: Session = Depends(get_db), a
     plot = db.query(Plot).filter(Plot.plot_id == plot_id).first()
     if not plot:
         raise HTTPException(status_code=404, detail="Plot not found")
+    if data.plot_code and data.plot_code != plot.plot_code:
+        existing = db.query(Plot).filter(
+            Plot.plot_code == data.plot_code,
+            Plot.plot_id != plot_id,
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Plot code already exists")
     for key, value in data.model_dump(exclude_none=True).items():
         setattr(plot, key, value)
     db.commit()
@@ -145,5 +175,14 @@ def delete_plot(plot_id: int, db: Session = Depends(get_db), admin=Depends(requi
     plot = db.query(Plot).filter(Plot.plot_id == plot_id).first()
     if not plot:
         raise HTTPException(status_code=404, detail="Plot not found")
+    ensure_society_access(admin, plot.society_id)
+    has_sale_history = db.query(Sale).join(Floor, Sale.floor_id == Floor.floor_id).filter(
+        Floor.plot_id == plot_id
+    ).first()
+    if has_sale_history:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete a plot containing floor sale history. Preserve the plot for audit records."
+        )
     db.delete(plot)
     db.commit()

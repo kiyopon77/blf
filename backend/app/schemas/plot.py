@@ -1,4 +1,4 @@
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, field_validator, model_validator
 from datetime import datetime
 from typing import Optional
 
@@ -12,15 +12,26 @@ class PlotBase(BaseModel):
     area_sqyd: Optional[float] = None
     area_sqft: Optional[float] = None
     type: Optional[str] = None
+    plc: Optional[str] = None
+
+    @field_validator("plot_code", mode="before")
+    @classmethod
+    def normalize_plot_code(cls, value):
+        return str(value).strip().upper()
+
+    @field_validator("type", mode="before")
+    @classmethod
+    def normalize_plot_type(cls, value):
+        return str(value).strip().upper() if value is not None else None
 
 
 class PlotCreate(PlotBase):
 
     @model_validator(mode="after")
     def fill_missing_area(self):
-        if self.area_sqyd and not self.area_sqft:
+        if self.area_sqyd is not None:
             self.area_sqft = round(self.area_sqyd * SQYD_TO_SQFT, 2)
-        elif self.area_sqft and not self.area_sqyd:
+        elif self.area_sqft is not None:
             self.area_sqyd = round(self.area_sqft * SQFT_TO_SQYD, 2)
         elif not self.area_sqyd and not self.area_sqft:
             raise ValueError("Provide either area_sqyd or area_sqft")
@@ -28,15 +39,22 @@ class PlotCreate(PlotBase):
 
 
 class PlotUpdate(BaseModel):
+    plot_code: Optional[str] = None
     area_sqyd: Optional[float] = None
     area_sqft: Optional[float] = None
     type: Optional[str] = None
+    plc: Optional[str] = None
+
+    @field_validator("plot_code", "type", mode="before")
+    @classmethod
+    def normalize_uppercase_fields(cls, value):
+        return str(value).strip().upper() if value is not None else None
 
     @model_validator(mode="after")
     def fill_missing_area(self):
-        if self.area_sqyd and not self.area_sqft:
+        if self.area_sqyd is not None:
             self.area_sqft = round(self.area_sqyd * SQYD_TO_SQFT, 2)
-        elif self.area_sqft and not self.area_sqyd:
+        elif self.area_sqft is not None:
             self.area_sqyd = round(self.area_sqft * SQFT_TO_SQYD, 2)
         return self
 
@@ -47,6 +65,7 @@ class PlotResponse(BaseModel):
     area_sqyd: Optional[float] = None
     area_sqft: Optional[float] = None
     type: Optional[str] = None
+    plc: Optional[str] = None
     created_at: datetime
 
     class Config:
@@ -62,6 +81,10 @@ class FloorMatrixItem(BaseModel):
     broker_name: Optional[str] = None        # kept
     last_changed_by: Optional[str] = None
     last_changed_at: Optional[datetime] = None
+    hold_customer_name: Optional[str] = None
+    hold_expires_at: Optional[datetime] = None
+    active_hold_id: Optional[int] = None
+    hold_created_by: Optional[int] = None
 
     class Config:
         from_attributes = True

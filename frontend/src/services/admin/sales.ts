@@ -6,6 +6,7 @@ import type {
   SaleStatus,
   UpdateSaleDTO,
 } from "@/types/sales"
+import type { Payment } from "@/types/payment"
 
 // GET (this endpoint DOES NOT return Sale[])
 export const getSales = async (
@@ -47,4 +48,9 @@ export const updateSale = async (
 // handles delete sale functionality
 export const deleteSale = async (sale_id: number): Promise<void> => {
   await api.delete(`/sales/${sale_id}`)
+}
+
+export const getSalePayments = async (sale_id: number): Promise<Payment[]> => {
+  const res = await api.get<Payment[]>(`/sales/${sale_id}/payments`)
+  return res.data
 }

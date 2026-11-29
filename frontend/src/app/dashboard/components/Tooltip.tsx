@@ -1,5 +1,10 @@
-// app/dashboard/components/Tooltip.tsx
 "use client"
+
+import { useEffect, useState } from "react"
+import { getFloorLogs } from "@/services/admin/floor"
+import type { FloorLog } from "@/types/floor"
+import { getSalePayments } from "@/services/admin/sales"
+import type { Payment } from "@/types/payment"
 
 export type FloorItem = {
   floor: number
@@ -10,98 +15,84 @@ export type FloorItem = {
   broker_name?: string | null
   last_changed_by?: string | null
   last_changed_at?: string | null
+  hold_customer_name?: string | null
+  active_hold_id?: number | null
 }
 
-const statusConfig: Record<
-  FloorItem["status"],
-  { bg: string; text: string; dot: string; label: string }
-> = {
-  available:    { bg: "bg-white", text: "text-black", dot: "bg-white border", label: "Available" },
-  sold:         { bg: "bg-green-200", text: "text-green-900", dot: "bg-green-500", label: "Sold" },
-  hold:         { bg: "bg-yellow-200", text: "text-yellow-900", dot: "bg-yellow-400", label: "Hold" },
-  cancelled:    { bg: "bg-gray-300", text: "text-gray-800", dot: "bg-gray-500", label: "Cancelled" },
-  investor_unit:{ bg: "bg-blue-200", text: "text-blue-900", dot: "bg-[#213B8D]", label: "Investor Unit" },
+export type TooltipState = { floor: FloorItem; plotCode: string; x: number; y: number }
+
+const labels: Record<FloorItem["status"], string> = {
+  available: "Available",
+  sold: "Sold",
+  hold: "Hold",
+  cancelled: "Cancelled",
+  investor_unit: "Investor Unit",
 }
 
-function formatDate(dateStr?: string | null) {
-  if (!dateStr) return null
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    }).format(new Date(dateStr))
-  } catch {
-    return dateStr
-  }
+type Props = {
+  data: TooltipState
+  onMouseEnter: () => void
+  onMouseLeave: () => void
+  onStatusChange: (floorId: number, status: string) => void
 }
 
-export type TooltipState = {
-  floor: FloorItem
-  plotCode: string
-  x: number
-  y: number
-}
-
-// handles plot tooltip functionality
-export default function PlotTooltip({ data }: { data: TooltipState }) {
+export default function PlotTooltip({ data, onMouseEnter, onMouseLeave, onStatusChange }: Props) {
   const { floor, plotCode } = data
-  const cfg = statusConfig[floor.status]
+  const [logs, setLogs] = useState<FloorLog[]>([])
+  const [logsLoading, setLogsLoading] = useState(true)
+  const [payments, setPayments] = useState<Payment[]>([])
+  void onStatusChange
 
-  const rows = [
-    { label: "Unit", value: `${plotCode}-${floor.floor}` },
-    { label: "Status", value: cfg.label },
-    { label: "Sale Status", value: floor.sale_status },
-    { label: "Broker", value: floor.broker_name },
-    { label: "Changed By", value: floor.last_changed_by },
-    { label: "Changed At", value: formatDate(floor.last_changed_at) },
-  ]
+  useEffect(() => {
+    let active = true
+    setLogsLoading(true)
+    getFloorLogs(floor.floor_id)
+      .then((rows) => { if (active) setLogs(rows) })
+      .catch(() => { if (active) setLogs([]) })
+      .finally(() => { if (active) setLogsLoading(false) })
+    return () => { active = false }
+  }, [floor.floor_id])
+
+  useEffect(() => {
+    if (!floor.active_sale_id) { setPayments([]); return }
+    getSalePayments(floor.active_sale_id).then(setPayments).catch(() => setPayments([]))
+  }, [floor.active_sale_id])
 
   return (
     <div
-      className="fixed z-50 pointer-events-none"
-      style={{ left: data.x, top: data.y }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      className="fixed z-50 w-80 rounded-xl border border-gray-200 bg-white p-4 shadow-2xl"
+      style={{ left: Math.min(data.x, window.innerWidth - 340), top: data.y }}
     >
-      <div className="bg-white border border-gray-200 rounded-xl shadow-2xl shadow-black/10 w-70 overflow-hidden">
-        {/* Header */}
-        <div className={`px-4 py-3 ${cfg.bg} border-b border-gray-100`}>
-          <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
-            <span className={`text-sm font-semibold ${cfg.text}`}>
-              {cfg.label}
-            </span>
-          </div>
-          <div className="text-xs text-gray-400 mt-0.5 font-mono">
-            {plotCode}-F{floor.floor}
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="px-4 py-3 space-y-2">
-          {rows.slice(2).map(({ label, value }) =>
-            value ? (
-              <div key={label} className="flex justify-between gap-3 text-xs">
-                <span className="text-gray-400 shrink-0">{label}</span>
-                <span className="text-gray-700 font-medium text-right truncate">
-                  {value}
-                </span>
-              </div>
-            ) : null
-          )}
-
-          {!rows.slice(2).some((r) => r.value) && (
-            <p className="text-xs text-gray-400 italic">
-              No additional info
-            </p>
-          )}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="font-bold">{plotCode}-F{floor.floor}</div>
+          <div className="text-sm text-gray-500">{labels[floor.status]}</div>
         </div>
       </div>
 
-      {/* Arrow */}
-      <div className="absolute -top-1.5 left-5 w-3 h-3 bg-white border-l border-t border-gray-200 rotate-45" />
+      {floor.hold_customer_name && (
+        <div className="mt-3 rounded-lg bg-yellow-50 p-3 text-sm">
+          <div><b>Customer:</b> {floor.hold_customer_name}</div>
+          <div><b>Broker:</b> {floor.broker_name || "Direct Sale"}</div>
+        </div>
+      )}
+
+      <div className="mt-3 border-t border-gray-200 pt-3">
+        {payments.length > 0 && <><p className="text-xs font-bold uppercase tracking-wide text-gray-500">Transaction milestones</p><div className="mt-2 grid grid-cols-2 gap-1">{payments.map((payment) => <div key={payment.payment_id} className="rounded bg-gray-50 px-2 py-1 text-xs"><b>{payment.milestone.replaceAll("_", " ")}</b><span className={`ml-1 ${payment.status === "DONE" ? "text-green-700" : "text-amber-700"}`}>{payment.status}</span></div>)}</div></>}
+        <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Status history</p>
+        {logsLoading ? <p className="mt-2 text-xs text-gray-400">Loading history...</p> : logs.length === 0 ? <p className="mt-2 text-xs text-gray-400">No previous status changes.</p> : <div className="mt-2 max-h-40 space-y-2 overflow-y-auto">
+          {logs.map((log) => <div key={log.log_id} className="rounded-lg bg-gray-50 p-2 text-xs">
+            <p className="font-semibold text-gray-800">{log.old_status || "Initial"} to {log.new_status || "Updated"}</p>
+            <p className="mt-0.5 text-gray-500">By {log.changed_by_name || `User ${log.changed_by}`}</p>
+            {log.note && <p className="mt-1 text-gray-600">Note: {log.note}</p>}
+            <p className="text-gray-400">{new Date(log.changed_at).toLocaleString()}</p>
+          </div>)}
+        </div>}
+      </div>
+
+      <p className="mt-3 text-xs text-gray-400">Click the unit to manage its hold or sale.</p>
     </div>
   )
 }

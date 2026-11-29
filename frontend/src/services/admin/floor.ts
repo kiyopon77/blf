@@ -35,9 +35,20 @@ export const deleteFloor = async (id: number): Promise<void> => {
 // UPDATE STATUS
 export const updateFloorStatus = async (
   id: number,
-  status: FloorStatus
+  status: FloorStatus,
+  hold_expires_at?: string | null
 ): Promise<Floor> => {
-  const res = await api.put<Floor>(`/floors/${id}/status`, { status })
+  const res = await api.put<Floor>(`/floors/${id}/status`, { status, hold_expires_at })
+  return res.data
+}
+
+export const createFloorHold = async (id: number, data: { customer_name: string; broker_id: number | null }) => {
+  const res = await api.post(`/floors/${id}/hold`, data)
+  return res.data
+}
+
+export const releaseFloorHold = async (id: number, note: string) => {
+  const res = await api.put(`/floors/${id}/hold/release`, { note })
   return res.data
 }
 
@@ -64,6 +75,13 @@ export const getFloorLogs = async (
   floorId: number
 ): Promise<FloorLog[]> => {
   const res = await api.get<FloorLog[]>(`/floors/${floorId}/logs`)
+  return res.data
+}
+
+export type PropertyHistoryEvent = { id: string; category: string; change: string; old_value?: string | null; new_value?: string | null; actor: string; occurred_at?: string | null; detail?: string | null }
+
+export const getFloorHistory = async (floorId: number): Promise<PropertyHistoryEvent[]> => {
+  const res = await api.get<PropertyHistoryEvent[]>(`/floors/${floorId}/history`)
   return res.data
 }
 

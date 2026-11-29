@@ -7,6 +7,8 @@ import { getDashboard } from "@/services/dashboard"
 import { useState, useEffect } from "react"
 import { ThreeDot } from "react-loading-indicators"
 import { useAuth } from "@/context/AuthContext"
+import SocietySelector from "@/components/SocietySelector"
+import SocietySelectionPrompt from "@/components/SocietySelectionPrompt"
 
 // handles r m dashboard functionality
 const RMDashboard = () => {
@@ -16,7 +18,7 @@ const RMDashboard = () => {
 
   useEffect(() => {
     const loadDashboard = async () => {
-      if (user_society_id == null) return
+      if (user_society_id == null) { setDashboard(null); return }
       const data = await getDashboard(user_society_id)
       setDashboard(data)
     }
@@ -50,6 +52,7 @@ const RMDashboard = () => {
     })
   }
 
+  if (user_society_id == null) return <SocietySelectionPrompt pageName="the plot dashboard" />
   if (!dashboard)
     return (
       <div className="h-screen w-screen flex items-center justify-center">
@@ -68,7 +71,8 @@ const RMDashboard = () => {
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 p-4 md:p-10 gap-4 md:gap-8">
+      <div className="px-4 pt-5 md:px-10"><SocietySelector /></div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 px-4 py-5 md:px-10 md:py-6 gap-3 md:gap-4">
         {cards.map((card, index) => {
           const isActive = activeFilter === card.heading
 
@@ -82,7 +86,7 @@ const RMDashboard = () => {
               }
               className={`
                 cursor-pointer transition-transform duration-200 
-                ${isActive ? "scale-105 border-2 border-black rounded-2xl" : "hover:scale-105"}
+                ${isActive ? "scale-[1.02] ring-2 ring-gray-800 rounded-xl" : "hover:scale-[1.02]"}
               `}
             >
               <DashboardCard {...card} />

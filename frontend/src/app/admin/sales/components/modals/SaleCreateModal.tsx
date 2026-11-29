@@ -1,7 +1,7 @@
 // app/admin/sales/components/modals/SaleCreateModal.tsx
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { createSale } from "@/services/admin/sales"
 import { getPlotFloors } from "@/services/admin/floor"
 import { getBrokers } from "@/services/admin/broker"
@@ -15,6 +15,9 @@ import type { Plot } from "@/types/plot"
 import type { Floor } from "@/types/floor"
 import type { Customer } from "@/types/customer"
 import type { Broker } from "@/types/broker"
+import BrokerCreateModal from "@/app/admin/brokers/components/modals/BrokerCreateModal"
+import CustomerCreateModal from "@/app/admin/customers/components/modals/CustomerCreateModal"
+import { capitalizeWords, formatIndianNumberInput, parseFormattedNumber } from "@/lib/inputFormatting"
 
 interface Props {
   onClose: () => void
@@ -39,6 +42,10 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
   const [filteredFloors, setFilteredFloors] = useState<Floor[]>([])
   const [brokers, setBrokers] = useState<Broker[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [brokerQuery, setBrokerQuery] = useState("")
+  const [customerQuery, setCustomerQuery] = useState("")
+  const [brokerCreateOpen, setBrokerCreateOpen] = useState(false)
+  const [customerCreateOpen, setCustomerCreateOpen] = useState(false)
 
   const [form, setForm] = useState<FormState>({
     plot_id: "",
@@ -52,6 +59,8 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const matchingBrokers = useMemo(() => brokerQuery.trim().length < 2 || form.broker_id ? [] : brokers.filter((broker) => [broker.broker_name, broker.company_name, broker.phone, broker.email].some((value) => value?.toLowerCase().includes(brokerQuery.trim().toLowerCase()))).slice(0, 6), [brokerQuery, brokers, form.broker_id])
+  const matchingCustomers = useMemo(() => customerQuery.trim().length < 2 || form.customer_id ? [] : customers.filter((customer) => [customer.full_name, customer.phone, customer.email].some((value) => value?.toLowerCase().includes(customerQuery.trim().toLowerCase()))).slice(0, 6), [customerQuery, customers, form.customer_id])
 
   // fetch data
   useEffect(() => {
@@ -102,9 +111,9 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
         floor_id: Number(form.floor_id),
         broker_id: Number(form.broker_id),
         customer_id: Number(form.customer_id),
-        total_value: Number(form.total_value),
+        total_value: parseFormattedNumber(form.total_value),
         commission_amount: form.commission_amount
-          ? Number(form.commission_amount)
+          ? parseFormattedNumber(form.commission_amount)
           : undefined,
       })
 
@@ -119,6 +128,8 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <BrokerCreateModal open={brokerCreateOpen} setOpen={setBrokerCreateOpen} setBrokers={setBrokers} />
+      <CustomerCreateModal open={customerCreateOpen} setOpen={setCustomerCreateOpen} setCustomers={setCustomers} />
       <div className="bg-white rounded-xl p-6 w-full max-w-2xl shadow-xl">
 
         {/* Header */}
@@ -181,45 +192,17 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
           </div>
 
           {/* Broker */}
-          <div className="flex flex-col gap-1">
+          <div className="relative flex flex-col gap-1">
             <label className="text-sm text-gray-600">Broker</label>
-            <select
-              value={form.broker_id}
-              onChange={(e) =>
-                setForm({ ...form, broker_id: e.target.value })
-              }
-              className="border border-gray-300 rounded-md p-2 text-sm"
-            >
-              <option value="">Select Broker</option>
-              {brokers.map((b) => (
-                <option key={b.broker_id} value={b.broker_id}>
-                  {b.broker_name}
-                </option>
-              ))}
-            </select>
+            <input value={brokerQuery} onChange={(e) => { setBrokerQuery(capitalizeWords(e.target.value)); setForm({ ...form, broker_id: "" }) }} placeholder="Search name, phone, company or email" className="border border-gray-300 rounded-md p-2 text-sm" />
+            {brokerQuery.trim().length >= 2 && !form.broker_id && <div className="absolute top-full z-30 mt-1 w-full overflow-hidden rounded-lg border bg-white shadow-xl">{matchingBrokers.map((broker) => <button type="button" key={broker.broker_id} onClick={() => { setForm({ ...form, broker_id: String(broker.broker_id) }); setBrokerQuery(broker.broker_name || "") }} className="block w-full border-b px-3 py-2 text-left text-sm hover:bg-gray-50"><b>{broker.broker_name}</b><span className="ml-2 text-xs text-gray-500">{[broker.company_name, broker.phone, broker.email].filter(Boolean).join(" · ")}</span></button>)}<button type="button" onClick={() => setBrokerCreateOpen(true)} className="flex w-full items-center gap-2 bg-amber-50 px-3 py-2.5 text-left text-sm font-semibold text-amber-900"><Plus size={15} />Create another broker (duplicate names allowed)</button></div>}
           </div>
 
           {/* Customer */}
-          <div className="flex flex-col gap-1">
+          <div className="relative flex flex-col gap-1">
             <label className="text-sm text-gray-600">Customer</label>
-            <select
-              value={form.customer_id}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  customer_id: e.target.value,
-                  customer_name: "",
-                })
-              }
-              className="border border-gray-300 rounded-md p-2 text-sm"
-            >
-              <option value="">Select Customer</option>
-              {customers.map((c) => (
-                <option key={c.customer_id} value={c.customer_id}>
-                  {c.full_name}
-                </option>
-              ))}
-            </select>
+            <input value={customerQuery} onChange={(e) => { setCustomerQuery(capitalizeWords(e.target.value)); setForm({ ...form, customer_id: "", customer_name: "" }) }} placeholder="Search name, phone or email" className="border border-gray-300 rounded-md p-2 text-sm" />
+            {customerQuery.trim().length >= 2 && !form.customer_id && <div className="absolute top-full z-30 mt-1 w-full overflow-hidden rounded-lg border bg-white shadow-xl">{matchingCustomers.map((customer) => <button type="button" key={customer.customer_id} onClick={() => { setForm({ ...form, customer_id: String(customer.customer_id), customer_name: customer.full_name || "" }); setCustomerQuery(customer.full_name || "") }} className="block w-full border-b px-3 py-2 text-left text-sm hover:bg-gray-50"><b>{customer.full_name}</b><span className="ml-2 text-xs text-gray-500">{customer.phone || customer.email || `Customer #${customer.customer_id}`}</span></button>)}<button type="button" onClick={() => setCustomerCreateOpen(true)} className="flex w-full items-center gap-2 bg-blue-50 px-3 py-2.5 text-left text-sm font-semibold text-blue-800"><Plus size={15} />Create another customer (duplicate names allowed)</button></div>}
           </div>
 
           {/* Total Value */}
@@ -228,7 +211,7 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
             <input
               value={form.total_value}
               onChange={(e) =>
-                setForm({ ...form, total_value: e.target.value })
+                setForm({ ...form, total_value: formatIndianNumberInput(e.target.value) })
               }
               className="border border-gray-300 rounded-md p-2 text-sm"
             />
@@ -238,12 +221,11 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
           <div className="flex flex-col gap-1">
             <label className="text-sm text-gray-600">Commission Amount (₹)</label>
             <input
-               type="number"
               value={form.commission_amount}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  commission_amount: e.target.value,
+                  commission_amount: formatIndianNumberInput(e.target.value),
                 })
               }
               className="border border-gray-300 rounded-md p-2 text-sm"

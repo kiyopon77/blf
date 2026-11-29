@@ -6,17 +6,19 @@ import { usePathname } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
 
 const navItems = [
-  { name: "Users", href: "/admin/users" },
+  { name: "Users", href: "/admin/users", superOnly: true },
+  { name: "Societies", href: "/admin/societies", superOnly: true },
   { name: "Brokers", href: "/admin/brokers" },
-  { name: "Plots & Floors", href: "/admin/plot" },
+  { name: "Inventory Sheet", href: "/admin/plot" },
   { name: "Customers", href: "/admin/customers" },
   { name: "Sales", href: "/admin/sales" },
+  { name: "Audit Logs", href: "/admin/audit-logs" },
 ]
 
 // handles admin sidebar functionality
 export default function AdminSidebar() {
   const pathname = usePathname()
-  const { sidebarOpen, setSidebarOpen } = useAuth()
+  const { sidebarOpen, setSidebarOpen, role } = useAuth()
 
   return (
     <>
@@ -40,7 +42,7 @@ export default function AdminSidebar() {
         </div>
 
         <nav className="flex flex-col gap-1">
-          {navItems.map((item) => {
+          {navItems.filter(item => !item.superOnly || role === "super_admin").map((item) => {
             const isActive = pathname.startsWith(item.href)
 
             return (

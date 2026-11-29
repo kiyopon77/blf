@@ -2,7 +2,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getCustomers } from "@/services/admin/customer"
+import { createCustomer, getCustomers } from "@/services/admin/customer"
+import DataTransferButtons from "@/components/DataTransferButtons"
 import CustomerHeader from "./components/CustomerHeader"
 import CustomerTable from "./components/CustomerTable"
 import CustomerCreateModal from "./components/modals/CustomerCreateModal"
@@ -37,6 +38,7 @@ const CustomersPage = () => {
     <div className="p-6 w-full h-full">
 
       <CustomerHeader onCreate={() => setCreateOpen(true)} />
+      <div className="mb-4 flex justify-end"><DataTransferButtons title="Customers" columns={[{key:"full_name",label:"Full name",sample:"Neha Verma"},{key:"phone",label:"Phone",sample:"+91 98765 43210"},{key:"email",label:"Email",sample:"customer@example.com"},{key:"pan",label:"PAN (optional)",sample:"ABCDE1234F"},{key:"aadhaar",label:"Aadhaar (optional)",sample:"2345 6789 0123"},{key:"address",label:"Address",sample:"Example address"}]} rows={customers as unknown as Record<string, unknown>[]} onImport={async rows => { for (const row of rows) await createCustomer({ society_id: society!, full_name:String(row.full_name||""), phone:String(row.phone||"")||null, email:String(row.email||"")||null, pan:String(row.pan||"")||null, aadhaar:String(row.aadhaar||"")||null, address:String(row.address||"")||null }); setCustomers(await getCustomers(society)) }} /></div>
 
 
       {loading ? (

@@ -5,4 +5,5 @@ export type Society = {
   society_name?: string
   address?: string
   created_at: string
+  is_archived: boolean
 }

@@ -27,6 +27,9 @@ export const updateSociety = async (
 }
 
 // handles delete society functionality
-export const deleteSociety = async (id: number) => {
-  await api.delete(`/societies/${id}`)
+export const archiveSociety = async (id: number) => {
+  const res = await api.post(`/societies/${id}/archive`)
+  return res.data
 }
+
+export const deleteSociety = archiveSociety

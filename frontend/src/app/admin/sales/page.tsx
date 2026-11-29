@@ -2,7 +2,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getSales } from "@/services/admin/sales"
+import { createSale, getSales } from "@/services/admin/sales"
+import DataTransferButtons from "@/components/DataTransferButtons"
 import { Sale } from "@/types/sales"
 import SalesHeader from "./components/SalesHeader"
 import SalesTable from "./components/SalesTable"
@@ -56,6 +57,7 @@ export default function SalesPage() {
 
       {/* ✅ FIXED: pass onCreate */}
       <SalesHeader onCreate={() => setOpenCreate(true)} />
+      <div className="mb-4 flex justify-end"><DataTransferButtons title="Sales" columns={[{key:"floor_id",label:"Floor ID",sample:101},{key:"broker_id",label:"Broker ID (optional)",sample:12},{key:"customer_id",label:"Customer ID",sample:25},{key:"total_value",label:"Sale price",sample:12500000},{key:"commission_amount",label:"Commission",sample:125000}]} rows={sales as unknown as Record<string, unknown>[]} onImport={async rows => { for (const row of rows) await createSale({ floor_id:Number(row.floor_id), broker_id:row.broker_id ? Number(row.broker_id) : null, customer_id:Number(row.customer_id), total_value:Number(String(row.total_value).replace(/,/g,"")), commission_amount:row.commission_amount ? Number(String(row.commission_amount).replace(/,/g,"")) : null }); await fetchSales() }} /></div>
 
       <SalesTable
         sales={sales}

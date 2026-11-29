@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, ensure_society_access
+from app.core.dependencies import require_admin, ensure_society_access
 from app.models.coapplicant import CoApplicant
 from app.models.customer import Customer
 from app.schemas.coapplicant import (
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/coapplicants", tags=["Co-Applicants"])
 def create_coapplicant(
     data: CoApplicantCreate,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     customer = db.query(Customer).filter(Customer.customer_id == data.customer_id).first()
 
@@ -44,7 +44,7 @@ def create_coapplicant(
 def get_coapplicants_by_customer(
     customer_id: int,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     customer = db.query(Customer).filter(Customer.customer_id == customer_id).first()
 
@@ -61,7 +61,7 @@ def get_coapplicants_by_customer(
 def get_coapplicant(
     coapplicant_id: int,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     coapp = db.query(CoApplicant).filter(CoApplicant.coapplicant_id == coapplicant_id).first()
 
@@ -79,7 +79,7 @@ def update_coapplicant(
     coapplicant_id: int,
     data: CoApplicantUpdate,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     coapp = db.query(CoApplicant).filter(CoApplicant.coapplicant_id == coapplicant_id).first()
 
@@ -102,7 +102,7 @@ def update_coapplicant(
 def delete_coapplicant(
     coapplicant_id: int,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     coapp = db.query(CoApplicant).filter(CoApplicant.coapplicant_id == coapplicant_id).first()
 

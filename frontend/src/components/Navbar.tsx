@@ -53,10 +53,10 @@ const Navbar = () => {
 
       {/* Desktop Links */}
       <div className="hidden md:flex justify-center gap-6 absolute left-1/2 transform -translate-x-1/2">
-        <Link href="/dashboard" className={`font-medium hover:text-[#f4d98b] transition ${pathname === "/dashboard" ? "text-[#f4d98b]" : ""}`}>
+        <Link href={role === "rm" ? "/rmdashboard" : "/dashboard"} className={`font-medium hover:text-[#f4d98b] transition ${pathname.includes("dashboard") ? "text-[#f4d98b]" : ""}`}>
           Plot Dashboard
         </Link>
-        {role === "admin" && (
+        {(role === "admin" || role === "super_admin") && (
           <Link
             href="/admin"
             className={`font-medium hover:text-[#f4d98b] transition ${pathname.startsWith("/admin") ? "text-[#f4d98b]" : ""}`}
@@ -78,13 +78,13 @@ const Navbar = () => {
               {/* Mobile collapsed links */}
               <div className="md:hidden border-b border-gray-100 mb-1 pb-1">
                 <Link
-                  href="/dashboard"
+                  href={role === "rm" ? "/rmdashboard" : "/dashboard"}
                   onClick={() => setMenuOpen(false)}
                   className="block px-4 py-2 text-sm font-semibold hover:bg-gray-50"
                 >
                   Plot Dashboard
                 </Link>
-                {role === "admin" && (
+                {(role === "admin" || role === "super_admin") && (
                   <Link
                     href="/admin"
                     onClick={() => setMenuOpen(false)}
@@ -95,13 +95,6 @@ const Navbar = () => {
                 )}
               </div>
 
-              <Link
-                href="/society"
-                onClick={() => setMenuOpen(false)}
-                className="block px-4 py-2 text-sm hover:bg-gray-50"
-              >
-                Change Society
-              </Link>
               <Link
                 href="/profile"
                 onClick={() => setMenuOpen(false)}

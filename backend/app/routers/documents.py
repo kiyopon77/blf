@@ -83,7 +83,7 @@ async def upload_document(
 def get_sale_documents(
     sale_id: int,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     sale = db.query(Sale).filter(Sale.sale_id == sale_id).first()
     if not sale:
@@ -100,7 +100,7 @@ def get_documents_by_entity(
     sale_id: int,
     entity: EntityType,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     sale = db.query(Sale).filter(Sale.sale_id == sale_id).first()
     if not sale:
@@ -119,7 +119,7 @@ def get_documents_by_entity(
 def download_document(
     document_id: int,
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     doc = db.query(Document).filter(Document.document_id == document_id).first()
     if not doc:

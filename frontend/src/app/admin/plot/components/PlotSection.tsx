@@ -57,7 +57,12 @@ const PlotSection = ({ plot, setPlots }: Props) => {
         floor_no: getNextFloorNo(),
       })
 
-      setFloors((prev) => [...prev, newFloor])
+      setFloors((prev) =>
+        sortByFloorNo([
+          ...prev.filter((floor) => floor.floor_id !== newFloor.floor_id),
+          newFloor,
+        ])
+      )
     } catch (err) {
     } finally {
       setCreating(false)

@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext"
 import AdminButton from "@/components/ui/AdminButton"
 import DeleteButton from "@/components/ui/DeleteButton"
 import { X, Check } from "lucide-react"
+import { formatAadhaar, isValidAadhaar, isValidEmail, isValidPan } from "@/lib/inputFormatting"
 
 // handles customer create modal functionality
 const CustomerCreateModal = ({ open, setOpen, setCustomers }: any) => {
@@ -16,6 +17,7 @@ const CustomerCreateModal = ({ open, setOpen, setCustomers }: any) => {
     phone: "",
     email: "",
     address: "",
+    aadhaar: "",
   })
 
   const { society } = useAuth()
@@ -34,6 +36,9 @@ const CustomerCreateModal = ({ open, setOpen, setCustomers }: any) => {
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault()
     setError("")
+    if (form.pan && !isValidPan(form.pan)) return setError("PAN must use the format ABCDE1234F.")
+    if (form.aadhaar && !isValidAadhaar(form.aadhaar)) return setError("Aadhaar must contain 12 valid digits.")
+    if (form.email && !isValidEmail(form.email)) return setError("Enter a valid email address.")
     setLoading(true)
 
     try {
@@ -44,6 +49,7 @@ const CustomerCreateModal = ({ open, setOpen, setCustomers }: any) => {
         phone: form.phone || undefined,
         email: form.email || undefined,
         address: form.address || undefined,
+        aadhaar: form.aadhaar.replace(/\s/g, "") || undefined,
       })
 
       setCustomers((prev: any) => [newCustomer, ...prev])
@@ -57,6 +63,7 @@ const CustomerCreateModal = ({ open, setOpen, setCustomers }: any) => {
         phone: "",
         email: "",
         address: "",
+        aadhaar: "",
       })
     } catch (err) {
       setError("Failed to create customer.")
@@ -94,6 +101,8 @@ const CustomerCreateModal = ({ open, setOpen, setCustomers }: any) => {
               className="border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
+
+          <div className="flex flex-col gap-1"><label className="text-sm text-gray-600">Aadhaar (optional)</label><input name="aadhaar" value={form.aadhaar} onChange={e=>setForm({...form,aadhaar:formatAadhaar(e.target.value)})} placeholder="1234 5678 9012" className="rounded-md border border-gray-300 p-2 text-sm" /></div>
 
           {/* PAN */}
           <div className="flex flex-col gap-1">

@@ -10,6 +10,7 @@ class FloorLogResponse(BaseModel):
     old_status: Optional[str] = None
     new_status: Optional[str] = None
     changed_at: datetime
+    note: Optional[str] = None
 
     class Config:
         from_attributes = True

@@ -7,6 +7,7 @@ import { CreatePlotPayload, Plot } from "@/types/plot"
 import AdminButton from "@/components/ui/AdminButton"
 import DeleteButton from "@/components/ui/DeleteButton"
 import { X, Check } from "lucide-react"
+import { sqftToSqyd, sqydToSqft } from "@/lib/area"
 
 // handles plot create modal functionality
 const PlotCreateModal = ({
@@ -32,14 +33,14 @@ const PlotCreateModal = ({
   const [error, setError] = useState("")
 
   // smart conversion handler
-  const handleChange = (key: keyof CreatePlotPayload, value: any) => {
+  const handleChange = (key: keyof CreatePlotPayload, value: string) => {
     if (key === "area_sqyd") {
       const sqyd = value === "" ? null : Number(value)
 
       setForm((prev) => ({
         ...prev,
         area_sqyd: sqyd,
-        area_sqft: sqyd !== null ? Math.round(sqyd * 9) : null,
+        area_sqft: sqyd !== null ? sqydToSqft(sqyd) : null,
       }))
     } else if (key === "area_sqft") {
       const sqft = value === "" ? null : Number(value)
@@ -47,7 +48,7 @@ const PlotCreateModal = ({
       setForm((prev) => ({
         ...prev,
         area_sqft: sqft,
-        area_sqyd: sqft !== null ? Math.round(sqft / 9) : null,
+        area_sqyd: sqft !== null ? sqftToSqyd(sqft) : null,
       }))
     } else {
       setForm((prev) => ({
@@ -76,7 +77,7 @@ const PlotCreateModal = ({
         area_sqft: null,
         type: "",
       })
-    } catch (err) {
+    } catch {
       setError("Failed to create plot.")
     } finally {
       setLoading(false)

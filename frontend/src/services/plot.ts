@@ -14,6 +14,7 @@ export const getPlotDetail = async (plotCode: string, floorNo: number) => {
   let broker = null
   let customer = null
   let payments: any[] = []
+  let hold = null
 
   if (floor.active_sale_id) {
     const { data: saleDetail } = await api.get(`/sales/${floor.active_sale_id}`)
@@ -33,6 +34,13 @@ export const getPlotDetail = async (plotCode: string, floorNo: number) => {
     customer = customerRes.data
     payments = paymentsRes.data
     sale = { ...saleDetail, broker_id: brokerId, customer_id: customerId }
+  } else if (floor.status === "HOLD") {
+    try {
+      const { data: holdData } = await api.get(`/floors/${floor.floor_id}/hold`)
+      hold = holdData
+    } catch {
+      hold = null
+    }
   }
 
   let notes = null
@@ -45,7 +53,7 @@ export const getPlotDetail = async (plotCode: string, floorNo: number) => {
     }
   }
 
-  return { plot, floor, sale, broker, customer, payments, notes }
+  return { plot, floor, sale, broker, customer, payments, notes, hold }
 }
 
 export const updatePlot = async (
@@ -63,7 +71,9 @@ export const updatePayment = async (
     amount?: number | null
     total_amount?: number | null
     paid_amount?: number | null
+    mratio?: "30:10:60" | "30:70" | "40:60" | null
     paid_at?: string | null
+    due_date?: string | null
   }
 ) => {
   const { data } = await api.put(`/payments/${paymentId}`, payload)

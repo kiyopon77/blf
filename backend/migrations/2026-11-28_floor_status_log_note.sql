@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE floor_status_logs ADD COLUMN IF NOT EXISTS note TEXT;
+COMMIT;

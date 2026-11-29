@@ -3,7 +3,7 @@ import type { UnitStatus } from "./status"
 export type Sale = {
   sale_id: number
   floor_id: number
-  broker_id: number
+  broker_id: number | null
   customer_id: number
   total_value: number
   commission_amount: number | null
@@ -13,10 +13,17 @@ export type Sale = {
 
 export type CreateSaleDTO = {
   floor_id: number
-  broker_id: number
+  broker_id: number | null
   customer_id: number
   total_value: number
   commission_amount?: number | null
+  payments?: Array<{
+    milestone: "TOKEN" | "ATS" | "SUPERSTRUCTURE" | "PROPERTY_ID" | "REGISTRY" | "POSSESSION"
+    total_amount?: number | null
+    paid_amount?: number | null
+    status?: "PENDING" | "DONE"
+    paid_at?: string | null
+  }>
 }
 
 export type UpdateSaleDTO = {

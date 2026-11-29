@@ -6,6 +6,11 @@ import type { Broker } from "@/types/broker"
 export interface CreateBrokerPayload {
   broker_name?: string | null
   phone?: string | null
+  company_name?: string | null
+  email?: string | null
+  pan?: string | null
+  aadhaar?: string | null
+  kyc_status?: "PENDING" | "DONE"
   user_id: number
   society_id: number
 }
@@ -26,6 +31,9 @@ export const getBrokers = async (
   })
   return res.data
 }
+
+export type BrokerPerformance = { broker_id:number; broker_name:string; sales_count:number; sales_value:number; unique_customers:number; repeat_customers:number; amount_due:number; amount_paid:number; milestones_done:number; milestones_total:number; stages:Record<string,number> }
+export const getBrokerPerformance = async (society_id?: number | null): Promise<BrokerPerformance[]> => (await api.get("/brokers/performance", { params: { society_id } })).data
 
 // CREATE
 export const createBroker = async (
@@ -49,3 +57,4 @@ export const updateBroker = async (
 export const deleteBroker = async (id: number): Promise<void> => {
   await api.delete(`/brokers/${id}`)
 }
+export const revealBrokerIdentity = async (id:number): Promise<{pan:string|null;aadhaar:string|null}> => (await api.get(`/brokers/${id}/sensitive`)).data

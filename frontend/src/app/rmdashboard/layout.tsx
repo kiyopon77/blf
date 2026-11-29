@@ -1,12 +1,13 @@
 // app/rmdashboard/layout.tsx
 import Navbar from "@/components/Navbar"
+import { ProtectedRoute } from "@/components/ProtectedRoute"
 
 // handles r m dashboard functionality
 export default function RMDashboard({ children } : {children: React.ReactNode}) {
   return (
-    <div>
+    <ProtectedRoute><div>
       <Navbar />
       {children}
-    </div>
+    </div></ProtectedRoute>
   )
 }

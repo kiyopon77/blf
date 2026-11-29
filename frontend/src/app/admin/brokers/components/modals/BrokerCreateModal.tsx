@@ -7,12 +7,17 @@ import { useAuth } from "@/context/AuthContext"
 import AdminButton from "@/components/ui/AdminButton"
 import DeleteButton from "@/components/ui/DeleteButton"
 import { X, Check } from "lucide-react"
+import { formatAadhaar, isValidAadhaar, isValidEmail, isValidPan } from "@/lib/inputFormatting"
 
 // handles broker create modal functionality
 const BrokerCreateModal = ({ open, setOpen, setBrokers }: any) => {
   const [form, setForm] = useState({
     broker_name: "",
     phone: "",
+    company_name: "",
+    email: "",
+    pan: "",
+    aadhaar: "",
   })
 
   const { user, society } = useAuth()
@@ -29,6 +34,9 @@ const BrokerCreateModal = ({ open, setOpen, setBrokers }: any) => {
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault()
     setError("")
+    if (!isValidEmail(form.email)) return setError("Enter a valid email address.")
+    if (form.pan && !isValidPan(form.pan)) return setError("PAN must use the format ABCDE1234F.")
+    if (form.aadhaar && !isValidAadhaar(form.aadhaar)) return setError("Aadhaar must contain 12 valid digits.")
     setLoading(true)
 
     try {
@@ -36,6 +44,10 @@ const BrokerCreateModal = ({ open, setOpen, setBrokers }: any) => {
         society_id: society!,
         broker_name: form.broker_name || undefined,
         phone: form.phone || undefined,
+        company_name: form.company_name || undefined,
+        email: form.email || undefined,
+        pan: form.pan || undefined,
+        aadhaar: form.aadhaar.replace(/\s/g, "") || undefined,
         user_id: user.user_id,
       })
 
@@ -46,6 +58,7 @@ const BrokerCreateModal = ({ open, setOpen, setBrokers }: any) => {
       setForm({
         broker_name: "",
         phone: ""
+        , company_name: "", email: "", pan: "", aadhaar: ""
       })
     } catch (err) {
       setError("Failed to create broker.")
@@ -95,6 +108,8 @@ const BrokerCreateModal = ({ open, setOpen, setBrokers }: any) => {
               className="border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
+
+          <div className="grid grid-cols-2 gap-3"><label className="text-sm text-gray-600">Company<input name="company_name" value={form.company_name} onChange={handleChange} required className="mt-1 w-full rounded-md border p-2 text-sm" /></label><label className="text-sm text-gray-600">Email<input name="email" type="email" value={form.email} onChange={handleChange} required className="mt-1 w-full rounded-md border p-2 text-sm" /></label><label className="text-sm text-gray-600">PAN (optional)<input name="pan" value={form.pan} maxLength={10} onChange={e=>setForm({...form,pan:e.target.value.replace(/[^a-zA-Z0-9]/g,"").toUpperCase()})} className="mt-1 w-full rounded-md border p-2 text-sm" /></label><label className="text-sm text-gray-600">Aadhaar (optional)<input name="aadhaar" value={form.aadhaar} onChange={e=>setForm({...form,aadhaar:formatAadhaar(e.target.value)})} className="mt-1 w-full rounded-md border p-2 text-sm" /></label></div>
 
           {/* Error */}
           {error && <p className="text-red-500 text-sm">{error}</p>}

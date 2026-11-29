@@ -1,99 +1,21 @@
-// app/plot/[plotId]/components/ValueCard.tsx
-// handles value card functionality
-const ValueCard = ({
-  floorValue,
-  saleValue,
-  date,
-  area_sqft,
-  area_sqyd,
-  paidAmount,
-  mratio,
-}: {
-  floorValue?: number | null
-  saleValue?: number | null
-  date?: string
-  area_sqft?: number | null
-  area_sqyd?: number | null
-  paidAmount?: number | null
-  mratio?: string | null
-}) => {
-  return (
-    <div className="bg-white p-5 md:px-9 md:py-6 rounded-xl border border-gray-400">
-      <div className="flex flex-col gap-6">
-        <span className="text-gray-700 font-extrabold">Floor & Value</span>
+"use client"
 
-        {/* ── Three price columns ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Floor base value — from FloorResponse.floor_value */}
-          <div className="flex flex-col gap-1 rounded-xl border border-blue-200 bg-blue-50 px-5 py-4">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-blue-500" />
-              <span className="text-xs font-bold text-blue-700 uppercase tracking-wide">
-                Floor Base Value
-              </span>
-            </div>
-            <span className="font-extrabold text-3xl text-blue-900">
-              {floorValue != null ? `₹ ${floorValue.toLocaleString("en-IN")}` : "—"}
-            </span>
-            <span className="text-xs font-bold text-blue-600">Listed floor price</span>
-          </div>
+import { useEffect, useState } from "react"
+import { message } from "antd"
+import { updatePlot } from "@/services/plot"
+import { updateFloor } from "@/services/admin/floor"
+import { pairedAreaStrings } from "@/lib/area"
+import { formatIndianNumberInput, parseFormattedNumber } from "@/lib/inputFormatting"
 
-          {/* Sale value — from SaleResponse.total_value */}
-          <div className="flex flex-col gap-1 rounded-xl border border-green-200 bg-green-50 px-5 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-green-500" />
-                <span className="text-xs font-bold text-green-700 uppercase tracking-wide">
-                  Sale Value
-                </span>
-              </div>
-              {mratio && (
-                <span className="px-2 py-0.5 rounded bg-green-200 text-green-800 text-[10px] font-bold uppercase">
-                  Plan: {mratio}
-                </span>
-              )}
-            </div>
-            <span className="font-extrabold text-3xl text-green-900">
-              {saleValue != null ? `₹ ${saleValue.toLocaleString("en-IN")}` : "—"}
-            </span>
-            <span className="text-xs font-bold text-green-600">
-              {date
-                ? `Sold on ${new Date(date).toLocaleDateString("en-IN")}`
-                : "No sale yet"}
-            </span>
-          </div>
+type Props = { floorValue?: number | null; area_sqft?: number | null; area_sqyd?: number | null; plotId?: number; floorId?: number; canEdit?: boolean; onUpdated?: () => void | Promise<void> }
 
-          {/* Paid amount */}
-          <div className="flex flex-col gap-1 rounded-xl border border-purple-200 bg-purple-50 px-5 py-4">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-purple-500" />
-              <span className="text-xs font-bold text-purple-700 uppercase tracking-wide">
-                Amount Paid
-              </span>
-            </div>
-            <span className="font-extrabold text-3xl text-purple-900">
-              {paidAmount != null ? `₹ ${paidAmount.toLocaleString("en-IN")}` : "—"}
-            </span>
-            <span className="text-xs font-bold text-purple-600">
-              Total collected so far
-            </span>
-          </div>
-        </div>
-
-        {/* ── Area row ── */}
-        <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 border-t border-gray-100 pt-4">
-          <div className="flex flex-col">
-            <span className="text-gray-600 text-sm">Area (sq ft)</span>
-            <span className="font-bold text-lg">{area_sqft ? `${area_sqft} sq ft` : "—"}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-gray-600 text-sm">Area (sq yd)</span>
-            <span className="font-bold text-lg">{area_sqyd ? `${area_sqyd} sq yd` : "—"}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+const ValueCard = ({ floorValue, area_sqft, area_sqyd, plotId, floorId, canEdit = false, onUpdated }: Props) => {
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ floorValue: formatIndianNumberInput(String(floorValue ?? "")), sqft: String(area_sqft ?? ""), sqyd: String(area_sqyd ?? "") })
+  useEffect(() => setForm({ floorValue: formatIndianNumberInput(String(floorValue ?? "")), sqft: String(area_sqft ?? ""), sqyd: String(area_sqyd ?? "") }), [floorValue, area_sqft, area_sqyd])
+  const save = async () => { setSaving(true); try { const requests: Promise<unknown>[] = []; if (plotId) requests.push(updatePlot(plotId, { area_sqft: form.sqft ? Number(form.sqft) : null, area_sqyd: form.sqyd ? Number(form.sqyd) : null })); if (floorId) requests.push(updateFloor(floorId, { floor_value: form.floorValue ? parseFormattedNumber(form.floorValue) : null })); await Promise.all(requests); await onUpdated?.(); setEditing(false); message.success("Floor value and area updated") } catch { message.error("Could not update floor value and area") } finally { setSaving(false) } }
+  return <div data-edit-section="value" data-edit-label="Floor & Value" className="rounded-xl border border-gray-400 bg-white p-5 md:px-9 md:py-6"><div className="flex flex-col gap-6"><div className="flex items-center justify-between"><span className="font-extrabold text-gray-700">Floor & Value</span>{canEdit && !editing && <button data-edit-trigger onClick={() => setEditing(true)} className="text-sm font-semibold text-blue-700">Edit</button>}</div>{editing ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2"><label className="text-sm font-semibold text-gray-600">Floor base value<input type="text" inputMode="decimal" value={form.floorValue} onChange={(event) => setForm((current) => ({ ...current, floorValue: formatIndianNumberInput(event.target.value) }))} className="mt-1 h-10 w-full rounded-lg border border-gray-300 px-3 font-normal text-black" /></label><label className="text-sm font-semibold text-gray-600">Area (sq ft)<input type="number" value={form.sqft} onChange={(event) => setForm((current) => ({ ...current, ...pairedAreaStrings("sqft", event.target.value) }))} className="mt-1 h-10 w-full rounded-lg border border-gray-300 px-3 font-normal text-black" /></label><label className="text-sm font-semibold text-gray-600">Area (sq yd)<input type="number" value={form.sqyd} onChange={(event) => setForm((current) => ({ ...current, ...pairedAreaStrings("sqyd", event.target.value) }))} className="mt-1 h-10 w-full rounded-lg border border-gray-300 px-3 font-normal text-black" /></label><div className="flex items-end justify-end gap-2 md:col-span-2"><button data-cancel-section onClick={() => setEditing(false)} disabled={saving} className="rounded-lg border px-4 py-2">Cancel</button><button data-save-section onClick={save} disabled={saving} className="rounded-lg bg-black px-4 py-2 font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save"}</button></div></div> : <><div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-4"><div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-blue-500" /><span className="text-xs font-bold uppercase tracking-wide text-blue-700">Floor Base Value</span></div><span className="font-extrabold text-3xl text-blue-900">{floorValue != null ? `₹ ${floorValue.toLocaleString("en-IN")}` : "—"}</span><span className="block text-xs font-bold text-blue-600">Listed floor price</span></div><div className="flex flex-col gap-4 border-t border-gray-100 pt-4 sm:flex-row sm:gap-8"><div><span className="text-sm text-gray-600">Area (sq ft)</span><span className="block text-lg font-bold">{area_sqft ? `${area_sqft} sq ft` : "—"}</span></div><div><span className="text-sm text-gray-600">Area (sq yd)</span><span className="block text-lg font-bold">{area_sqyd ? `${area_sqyd} sq yd` : "—"}</span></div></div></>}</div></div>
 }
 
 export default ValueCard

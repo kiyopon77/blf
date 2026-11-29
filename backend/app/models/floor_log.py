@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, TIMESTAMP
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, TIMESTAMP
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -12,6 +12,7 @@ class FloorStatusLog(Base):
     old_status = Column(String(20))
     new_status = Column(String(20))
     changed_at = Column(TIMESTAMP, server_default=func.now())
+    note = Column(Text, nullable=True)
 
     user = relationship("User")
     floor = relationship("Floor")

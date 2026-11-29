@@ -8,6 +8,8 @@ export interface Floor {
   floor_no: number
   floor_value?: number | null
   status?: FloorStatus | null
+  active_sale_id?: number | null
+  roof_rights_info?: string | null
   created_at?: string
 }
 
@@ -24,6 +26,7 @@ export interface UpdateFloorStatusDTO {
 export interface UpdateFloorDTO {
   floor_no?: number | null
   floor_value?: number | null
+  roof_rights_info?: string | null
 }
 
 export interface FloorLog {
@@ -34,6 +37,7 @@ export interface FloorLog {
   old_status?: FloorStatus | null
   new_status?: FloorStatus | null
   changed_at: string
+  note?: string | null
 }
 
 export interface FloorNoteResponse {

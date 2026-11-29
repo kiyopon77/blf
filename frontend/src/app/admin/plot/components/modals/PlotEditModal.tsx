@@ -7,6 +7,7 @@ import { Plot, UpdatePlotPayload } from "@/types/plot"
 import AdminButton from "@/components/ui/AdminButton"
 import DeleteButton from "@/components/ui/DeleteButton"
 import { X, Check } from "lucide-react"
+import { sqftToSqyd, sqydToSqft } from "@/lib/area"
 
 // handles plot edit modal functionality
 const PlotEditModal = ({
@@ -29,13 +30,13 @@ const PlotEditModal = ({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
-  const handleChange = (key: keyof UpdatePlotPayload, value: any) => {
+  const handleChange = (key: keyof UpdatePlotPayload, value: string) => {
     if (key === "area_sqyd") {
       const sqyd = value === "" ? null : Number(value)
       setForm((prev) => ({
         ...prev,
         area_sqyd: sqyd,
-        area_sqft: sqyd !== null ? sqyd * 9 : null
+        area_sqft: sqyd !== null ? sqydToSqft(sqyd) : null
       }))
     }
 
@@ -44,7 +45,7 @@ const PlotEditModal = ({
       setForm((prev) => ({
         ...prev,
         area_sqft: sqft,
-        area_sqyd: sqft !== null ? sqft / 9 : null
+        area_sqyd: sqft !== null ? sqftToSqyd(sqft) : null
       }))
     }
 
@@ -71,7 +72,7 @@ const PlotEditModal = ({
       )
 
       setOpen(false)
-    } catch (err) {
+    } catch {
       setError("Failed to update plot.")
     } finally {
       setLoading(false)

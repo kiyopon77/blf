@@ -15,8 +15,8 @@ export default function LoginPage() {
     if (loading) return
     if (!accessToken) return
     if (!role) return  // guard added
-    if (role === "admin") {
-      router.replace("/society")
+    if (role === "admin" || role === "super_admin") {
+      router.replace("/dashboard")
     } else if (role === "rm") {
       router.replace("/rmdashboard")
     }

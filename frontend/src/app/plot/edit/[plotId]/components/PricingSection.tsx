@@ -63,9 +63,7 @@ export function PricingSection({ register, hasSale }: Props) {
           <span className={`text-xs ml-1 ${hasSale ? "text-green-400" : "text-gray-400"}`}>
             Sale model
           </span>
-          {!hasSale && (
-            <span className="ml-auto text-xs text-gray-400 italic">Create a sale to edit</span>
-          )}
+          <span className="ml-auto text-xs text-gray-500 italic">Managed from the sale record</span>
         </div>
         <div className="grid grid-cols-3 gap-6">
           <div className="flex flex-col gap-1">
@@ -75,8 +73,8 @@ export function PricingSection({ register, hasSale }: Props) {
               <input
                 {...register("sale_total_value")}
                 type="number"
-                disabled={!hasSale}
-                className="h-11 w-full rounded-lg border border-green-300 bg-white pl-7 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                disabled
+                className="h-11 w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 pl-7 pr-3 text-sm"
                 placeholder="Agreed sale price"
               />
             </div>

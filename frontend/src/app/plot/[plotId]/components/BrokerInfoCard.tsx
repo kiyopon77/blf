@@ -1,29 +1,11 @@
-// app/plot/[plotId]/components/BrokerInfoCard.tsx
-// BrokerInfoCard.tsx
-// handles broker info card functionality
-const BrokerInfoCard = ({
-  broker,
-  phone,
-}: {
-  broker?: string
-  phone?: string
-}) => {
-  return (
-    <div className="bg-white px-9 py-6 rounded-xl border border-gray-400">
-      <div className="flex flex-col gap-9">
-        <span className="text-gray-700 font-extrabold">Broker Information</span>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className="flex flex-col">
-            <span className="text-gray-600">Channel Partner</span>
-            <span className="font-extrabold text-xl">{broker ?? "—"}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-gray-600">Phone</span>
-            <span className="font-bold text-lg">{phone ?? "—"}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+"use client"
+import { useEffect, useState } from "react"
+import { revealBrokerIdentity, updateBroker } from "@/services/admin/broker"
+import { message } from "antd"
+
+export default function BrokerInfoCard({broker,phone,brokerId,pan,aadhaar,canEdit=false,onUpdated}:{broker?:string;phone?:string;brokerId?:number;pan?:string;aadhaar?:string;canEdit?:boolean;onUpdated?:()=>void|Promise<void>}){
+  const [editing,setEditing]=useState(false); const [saving,setSaving]=useState(false); const [form,setForm]=useState({name:broker??"",phone:phone??""}); const [revealed,setRevealed]=useState<{pan:string|null;aadhaar:string|null}|null>(null)
+  useEffect(()=>setForm({name:broker??"",phone:phone??""}),[broker,phone])
+  const save=async()=>{if(!brokerId)return;setSaving(true);try{await updateBroker(brokerId,{broker_name:form.name,phone:form.phone});await onUpdated?.();setEditing(false);message.success("Broker updated")}catch{message.error("Could not update broker")}finally{setSaving(false)}}
+  return <div data-edit-section="broker" data-edit-label="Broker Information" className="rounded-xl border border-gray-400 bg-white px-9 py-6"><div className="flex flex-col gap-9"><div className="flex items-center justify-between"><span className="font-extrabold text-gray-700">Broker Information</span>{canEdit&&brokerId&&!editing&&<button onClick={()=>setEditing(true)} className="text-sm font-semibold text-blue-700">Edit</button>}</div>{editing?<div className="grid gap-4 md:grid-cols-2"><label className="text-sm font-semibold text-gray-600">Channel partner<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-1 h-10 w-full rounded-lg border px-3 font-normal text-black"/></label><label className="text-sm font-semibold text-gray-600">Phone<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="mt-1 h-10 w-full rounded-lg border px-3 font-normal text-black"/></label><div className="flex justify-end gap-2 md:col-span-2"><button onClick={()=>setEditing(false)} className="rounded-lg border px-4 py-2">Cancel</button><button onClick={save} disabled={saving} className="rounded-lg bg-black px-4 py-2 font-semibold text-white disabled:opacity-50">{saving?"Saving…":"Save"}</button></div></div>:<div className="grid grid-cols-2 gap-6 md:grid-cols-4"><div><span className="block text-gray-600">Channel Partner</span><b className="text-xl">{broker??"—"}</b></div><div><span className="block text-gray-600">Phone</span><b>{phone??"—"}</b></div><div><span className="block text-gray-600">PAN</span><b>{revealed?.pan??pan??"—"}</b>{brokerId&&<button onClick={async()=>setRevealed(await revealBrokerIdentity(brokerId))} className="mt-1 block text-xs font-semibold text-blue-700">View PAN & Aadhaar</button>}</div><div><span className="block text-gray-600">Aadhaar</span><b>{revealed?.aadhaar??aadhaar??"Masked"}</b></div></div>}</div></div>
 }
-export default BrokerInfoCard

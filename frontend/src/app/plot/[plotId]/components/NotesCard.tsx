@@ -19,7 +19,7 @@ const NotesCard = ({ notes, floorId }: { notes?: FloorNoteResponse | null, floor
       setCurrentNotes(content)
       setIsEditing(false)
       message.success("Notes updated successfully")
-    } catch (e) {
+    } catch {
       message.error("Failed to update notes")
     } finally {
       setIsSaving(false)
@@ -27,8 +27,8 @@ const NotesCard = ({ notes, floorId }: { notes?: FloorNoteResponse | null, floor
   }
 
   return (
-    <div className="bg-white px-9 py-6 rounded-xl border border-gray-400">
-      <div className="flex flex-col gap-6">
+    <div className={`rounded-xl border border-gray-400 bg-white px-6 py-6 md:px-9 ${isEditing ? "lg:flex lg:min-h-[calc(100vh-2.5rem)]" : ""}`}>
+      <div className={`flex flex-col gap-6 ${isEditing ? "w-full lg:flex-1" : ""}`}>
         <div className="flex justify-between items-center">
           <span className="text-gray-700 font-extrabold">Notes</span>
           {floorId && !isEditing && (
@@ -43,13 +43,13 @@ const NotesCard = ({ notes, floorId }: { notes?: FloorNoteResponse | null, floor
             </button>
           )}
         </div>
-        <div className="flex flex-col">
+        <div className={`flex flex-col ${isEditing ? "flex-1" : ""}`}>
           {isEditing ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 lg:flex-1">
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                className="w-full min-h-[120px] rounded-lg border border-gray-300 p-3 text-sm font-medium resize-y"
+                className="min-h-[360px] w-full resize-y rounded-lg border border-gray-300 p-3 text-sm font-medium lg:min-h-0 lg:flex-1"
                 placeholder="Add any notes related to this floor..."
                 disabled={isSaving}
               />

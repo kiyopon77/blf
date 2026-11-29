@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Header
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_admin, get_effective_society_id, ensure_society_access
+from app.core.dependencies import get_current_user, require_admin, validate_recent_password, get_effective_society_id, ensure_society_access
 from app.models.sale import Sale, SaleStatus
 from app.models.floor import Floor, InventoryStatus
 from app.models.plot import Plot
@@ -10,6 +10,7 @@ from app.models.broker import Broker
 from app.models.customer import Customer
 from app.schemas.sale import SaleCreate, SaleStatusUpdate, SaleResponse, SaleDetailResponse, SaleUpdate, FloorInfoResponse, FloorCodeSaleResponse
 from app.schemas.payment import PaymentResponse
+from app.models.hold import FloorHold, HoldStatus
 from typing import List, Optional
 from datetime import datetime
 
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/sales", tags=["Sales"])
 def get_sales(
     society_id: Optional[int] = Query(default=None),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     scoped_society_id = get_effective_society_id(user, society_id)
     query = db.query(Sale)
@@ -35,7 +36,7 @@ def get_sales(
 def get_floor_code_info_with_sales(
     society_id: Optional[int] = Query(default=None),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(require_admin)
 ):
     scoped_society_id = get_effective_society_id(user, society_id)
     query = db.query(Sale, Floor, Plot).join(
@@ -70,7 +71,7 @@ def get_floor_code_info_with_sales(
 
 
 @router.get("/{sale_id}", response_model=SaleDetailResponse)
-def get_sale(sale_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def get_sale(sale_id: int, db: Session = Depends(get_db), user=Depends(require_admin)):
     sale = db.query(Sale).filter(Sale.sale_id == sale_id).first()
     if not sale:
         raise HTTPException(status_code=404, detail="Sale not found")
@@ -83,7 +84,7 @@ def get_sale(sale_id: int, db: Session = Depends(get_db), user=Depends(get_curre
         commission_amount=float(sale.commission_amount) if sale.commission_amount else None,
         status=sale.status,
         initiated_at=sale.initiated_at,
-        broker_name=sale.broker.broker_name,
+        broker_name=sale.broker.broker_name if sale.broker else "Direct Sale",
         customer_name=sale.customer.full_name,
         customer_kyc_status=sale.customer.kyc_status,
         floor_no=sale.floor.floor_no,
@@ -102,7 +103,7 @@ def get_sale(sale_id: int, db: Session = Depends(get_db), user=Depends(get_curre
 
 
 @router.post("", response_model=SaleResponse, status_code=status.HTTP_201_CREATED)
-def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(require_admin)):
 
     floor = db.query(Floor).filter(Floor.floor_id == data.floor_id).first()
     if not floor:
@@ -110,18 +111,20 @@ def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(ge
 
     ensure_society_access(user, floor.plot.society_id)
 
-    if floor.status != InventoryStatus.AVAILABLE:
+    if floor.status not in (InventoryStatus.AVAILABLE, InventoryStatus.HOLD):
         raise HTTPException(status_code=400, detail=f"Floor is not available — current status: {floor.status}")
 
-    broker = db.query(Broker).filter(Broker.broker_id == data.broker_id).first()
-    if not broker:
-        raise HTTPException(status_code=404, detail="Broker not found")
+    broker = None
+    if data.broker_id is not None:
+        broker = db.query(Broker).filter(Broker.broker_id == data.broker_id).first()
+        if not broker:
+            raise HTTPException(status_code=404, detail="Broker not found")
 
     customer = db.query(Customer).filter(Customer.customer_id == data.customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
 
-    if broker.society_id != floor.plot.society_id or customer.society_id != floor.plot.society_id:
+    if (broker and broker.society_id != floor.plot.society_id) or customer.society_id != floor.plot.society_id:
         raise HTTPException(status_code=400, detail="Broker/Customer must belong to same society")
     
     if floor.active_sale_id is not None:
@@ -135,6 +138,10 @@ def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(ge
     # ✅ update floor
     floor.status = InventoryStatus.HOLD
     floor.active_sale_id = sale.sale_id
+    floor.hold_expires_at = None
+    active_hold = db.query(FloorHold).filter(FloorHold.floor_id == floor.floor_id, FloorHold.status == HoldStatus.ACTIVE).first()
+    if active_hold:
+        active_hold.status = HoldStatus.CONVERTED
 
     # ✅ NEW payment structure
     payments_by_milestone = {}
@@ -191,10 +198,25 @@ def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(ge
 
 
 @router.put("/{sale_id}/status", response_model=SaleResponse)
-def update_sale_status(sale_id: int, data: SaleStatusUpdate, db: Session = Depends(get_db), admin=Depends(require_admin)):
+def update_sale_status(sale_id: int, data: SaleStatusUpdate, db: Session = Depends(get_db), admin=Depends(require_admin), x_reauth_token: Optional[str] = Header(default=None)):
     sale = db.query(Sale).filter(Sale.sale_id == sale_id).first()
     if not sale:
         raise HTTPException(status_code=404, detail="Sale not found")
+
+    ensure_society_access(admin, sale.floor.plot.society_id)
+
+    if data.status == SaleStatus.CANCELLED:
+        validate_recent_password(admin, x_reauth_token)
+
+    if data.status == SaleStatus.SOLD:
+        pending = [payment for payment in sale.payments if payment.status != MilestoneStatus.DONE]
+        paid_total = sum(float(payment.paid_amount or 0) for payment in sale.payments)
+        if pending or paid_total < float(sale.total_value):
+            remaining = max(float(sale.total_value) - paid_total, 0)
+            raise HTTPException(
+                status_code=400,
+                detail=f"Complete all payment milestones and collect the remaining amount ({remaining:.2f}) before completing the sale",
+            )
 
     sale.status = data.status
 
@@ -221,7 +243,7 @@ def update_sale_status(sale_id: int, data: SaleStatusUpdate, db: Session = Depen
 
 
 @router.get("/{sale_id}/payments", response_model=List[PaymentResponse])
-def get_sale_payments(sale_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def get_sale_payments(sale_id: int, db: Session = Depends(get_db), user=Depends(require_admin)):
     sale = db.query(Sale).filter(Sale.sale_id == sale_id).first()
     if not sale:
         raise HTTPException(status_code=404, detail="Sale not found")

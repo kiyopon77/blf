@@ -8,4 +8,6 @@ from app.models.customer import Customer
 from app.models.sale import Sale
 from app.models.payment import Payment
 from app.models.document import Document
-from app.models.coapplicant import CoApplicant 
+from app.models.coapplicant import CoApplicant
+from app.models.audit_log import AuditLog
+from app.models.hold import FloorHold

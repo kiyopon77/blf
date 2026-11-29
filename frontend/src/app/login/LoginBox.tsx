@@ -22,8 +22,8 @@ const LoginBox = () => {
     setLoading(true)
     try {
       const resolvedRole = await login(email, password)  // use returned role
-      if (resolvedRole == "admin") {
-        router.push("/society")
+      if (resolvedRole === "admin" || resolvedRole === "super_admin") {
+        router.push("/dashboard")
       } else {
         router.push("/rmdashboard")
       }

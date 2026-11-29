@@ -47,7 +47,8 @@ CREATE TYPE entity_type AS ENUM (
     'SALE'
 );
 
-CREATE TYPE user_role AS ENUM ('admin', 'rm');
+CREATE TYPE user_role AS ENUM ('super_admin', 'admin', 'rm');
+CREATE TYPE hold_status AS ENUM ('ACTIVE', 'EXPIRED', 'CONVERTED', 'CANCELLED');
 
 -- ==================================================
 -- SOCIETY (Managed by ADMIN)
@@ -57,7 +58,8 @@ CREATE TABLE society (
     society_id SERIAL PRIMARY KEY,
     society_name VARCHAR(100),
     address TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- ==================================================
@@ -86,6 +88,10 @@ CREATE TABLE brokers (
     phone VARCHAR(20) UNIQUE,
     company_name VARCHAR(50),
     email VARCHAR(100),
+    pan_encrypted TEXT,
+    pan_hash VARCHAR(64) UNIQUE,
+    aadhaar_encrypted TEXT,
+    aadhaar_hash VARCHAR(64) UNIQUE,
     address TEXT,
     kyc_status kyc_status DEFAULT 'PENDING',
     user_id INT NOT NULL REFERENCES users(user_id),
@@ -103,6 +109,7 @@ CREATE TABLE plots (
     area_sqyd NUMERIC(10,2),
     area_sqft NUMERIC(10,2),
     type CHAR(1),
+    plc VARCHAR(100),
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -119,6 +126,8 @@ CREATE TABLE floors (
     status inventory_status DEFAULT 'AVAILABLE',
     file_path VARCHAR(500),
     active_sale_id INT,
+    hold_expires_at TIMESTAMP,
+    roof_rights_info VARCHAR(255),
     UNIQUE(plot_id, floor_no)
 );
 
@@ -132,7 +141,8 @@ CREATE TABLE floor_status_logs (
     changed_by INT NOT NULL REFERENCES users(user_id),
     old_status VARCHAR(20),
     new_status VARCHAR(20),
-    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    note TEXT
 );
 
 CREATE INDEX idx_floor_logs_floor ON floor_status_logs(floor_id);
@@ -146,6 +156,10 @@ CREATE TABLE customers (
     society_id INT NOT NULL REFERENCES society(society_id),
     full_name VARCHAR(100),
     pan VARCHAR(20) UNIQUE,
+    pan_encrypted TEXT,
+    pan_hash VARCHAR(64) UNIQUE,
+    aadhaar_encrypted TEXT,
+    aadhaar_hash VARCHAR(64) UNIQUE,
     phone VARCHAR(20),
     email VARCHAR(100),
     address TEXT,
@@ -176,7 +190,7 @@ CREATE TABLE coapplicant (
 CREATE TABLE sales (
     sale_id SERIAL PRIMARY KEY,
     floor_id INT NOT NULL REFERENCES floors(floor_id),
-    broker_id INT NOT NULL REFERENCES brokers(broker_id),
+    broker_id INT REFERENCES brokers(broker_id),
     customer_id INT NOT NULL REFERENCES customers(customer_id),
     total_value NUMERIC(14,2) NOT NULL,
     commission_amount NUMERIC(14,2),
@@ -189,6 +203,23 @@ ALTER TABLE floors
 ADD CONSTRAINT fk_active_sale
 FOREIGN KEY (active_sale_id)
 REFERENCES sales(sale_id);
+
+CREATE TABLE floor_holds (
+    hold_id SERIAL PRIMARY KEY,
+    floor_id INT NOT NULL REFERENCES floors(floor_id) ON DELETE RESTRICT,
+    customer_name VARCHAR(100) NOT NULL,
+    broker_id INT REFERENCES brokers(broker_id) ON DELETE RESTRICT,
+    created_by INT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    status hold_status NOT NULL DEFAULT 'ACTIVE',
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    release_note TEXT,
+    released_by INT REFERENCES users(user_id) ON DELETE RESTRICT,
+    released_at TIMESTAMP
+);
+CREATE UNIQUE INDEX uq_floor_active_hold ON floor_holds(floor_id) WHERE status = 'ACTIVE';
+CREATE INDEX idx_floor_holds_expiry ON floor_holds(status, expires_at);
 
 -- ==================================================
 -- PAYMENTS (Milestone Boolean Tracking)
@@ -270,4 +301,42 @@ CREATE INDEX idx_floors_status ON floors(status);
 CREATE INDEX idx_sales_broker ON sales(broker_id);
 CREATE INDEX idx_sales_status ON sales(status);
 CREATE INDEX idx_payments_sale ON payments(sale_id);
+
+-- ==================================================
+-- AUDIT LOGS (Admin activity history)
+-- ==================================================
+
+CREATE TABLE audit_logs (
+    audit_id SERIAL PRIMARY KEY,
+    occurred_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    user_id INT,
+    user_name VARCHAR(100),
+    user_email VARCHAR(100),
+    role VARCHAR(20),
+    society_id INT,
+    action VARCHAR(50) NOT NULL,
+    entity_type VARCHAR(50),
+    entity_id VARCHAR(100),
+    method VARCHAR(10) NOT NULL,
+    path VARCHAR(500) NOT NULL,
+    status_code INT NOT NULL,
+    outcome VARCHAR(20) NOT NULL,
+    ip_address VARCHAR(64),
+    user_agent VARCHAR(500),
+    detail TEXT
+);
+
+CREATE TABLE user_societies (
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    society_id INT NOT NULL REFERENCES society(society_id) ON DELETE RESTRICT,
+    PRIMARY KEY (user_id, society_id)
+);
+
+CREATE INDEX idx_audit_logs_occurred_at ON audit_logs(occurred_at DESC);
+CREATE INDEX idx_audit_logs_user_id ON audit_logs(user_id);
+CREATE INDEX idx_audit_logs_society_id ON audit_logs(society_id);
+CREATE INDEX idx_audit_logs_action ON audit_logs(action);
+CREATE INDEX idx_audit_logs_entity_type ON audit_logs(entity_type);
+CREATE INDEX idx_audit_logs_outcome ON audit_logs(outcome);
+CREATE INDEX idx_audit_logs_status_code ON audit_logs(status_code);
 

@@ -16,7 +16,7 @@ VALUES (
     'Admin',
     'admin@blf.com',
     '$2b$12$ytRFOrhRkVH2t2Qye1g.m.jH1diVJTqFbq2OWGfzEzPrdcCz6doZC',
-    'admin',
+    'super_admin',
     true
 );
 

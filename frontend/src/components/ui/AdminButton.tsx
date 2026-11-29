@@ -39,7 +39,7 @@ const AdminButton = ({
       type={type}
       onClick={handleClick}
       disabled={disabled || showLoading}
-      className="mt-4 hover:cursor-pointer sm:mt-0 flex items-center justify-center space-x-2 border. border-[#D4A22A] text-[#D4A22A] hover:bg-[#D4A22A] hover:text-white px-5 py-2.5 rounded text-sm font-medium transition-colors duration-200 disabled:opacity-50"
+      className="mt-4 flex items-center justify-center space-x-2 rounded border border-[#9A7416] bg-[#D4A22A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:cursor-pointer hover:border-[#71530D] hover:bg-[#B8891D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A22A] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-0"
     >
       {showLoading ? (
         <ThreeDot color="currentColor" size="small" text="" textColor="" />

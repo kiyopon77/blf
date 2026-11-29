@@ -1,11 +1,12 @@
 // app/plot/[plotId]/components/DocumentsCard.tsx
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { FileText, Trash2, Download, Plus, Loader2 } from "lucide-react"
 import { downloadDocument, deleteDocument, getDocumentsByEntity } from "@/services/document"
 import type { DocumentResponse } from "@/types/document"
 import { UploadModal } from "./modals/UploadModal"
+import { useAuth } from "@/context/AuthContext"
 
 function FileIcon({ fileType }: { fileType: string }) {
   const isPdf = fileType === "application/pdf"
@@ -32,20 +33,22 @@ export default function DocumentsCard({
   const [documents, setDocuments] = useState<DocumentResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
-  const [activeTab, setActiveTab] = useState<EntityType>("SALE")
+  const [activeTab, setActiveTab] = useState<EntityType>(entityType)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
+  const { role } = useAuth()
+  const canManage = role === "admin" || role === "super_admin"
 
-  useEffect(() => { load() }, [saleId, activeTab])
-
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       const docs = await getDocumentsByEntity(saleId, activeTab)
       setDocuments(docs)
     } catch { }
     finally { setLoading(false) }
-  }
+  }, [saleId, activeTab])
+
+  useEffect(() => { void load() }, [load])
 
   const handleDelete = async (doc: DocumentResponse) => {
     // Added Delete Confirmation
@@ -74,9 +77,9 @@ export default function DocumentsCard({
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <span className="text-gray-700 font-extrabold">Documents</span>
-            <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 px-4 py-1.5 rounded-3xl bg-[#D4A22A] text-white text-sm font-semibold hover:bg-[#b8891f]">
+            {canManage && <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 px-4 py-1.5 rounded-3xl bg-[#D4A22A] text-white text-sm font-semibold hover:bg-[#b8891f]">
               <Plus size={15} /> Add Document
-            </button>
+            </button>}
           </div>
 
           <div className="flex gap-2">
@@ -114,9 +117,9 @@ export default function DocumentsCard({
                     <button onClick={() => handleDownload(doc)} disabled={downloadingId === doc.document_id} className="p-2 hover:cursor-pointer text-gray-400 hover:text-[#D4A22A] disabled:opacity-50">
                       {downloadingId === doc.document_id ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                     </button>
-                    <button onClick={() => handleDelete(doc)} disabled={deletingId === doc.document_id} className="p-2 text-gray-400 hover:cursor-pointer hover:text-red-500 disabled:opacity-50">
+                    {canManage && <button onClick={() => handleDelete(doc)} disabled={deletingId === doc.document_id} className="p-2 text-gray-400 hover:cursor-pointer hover:text-red-500 disabled:opacity-50">
                       {deletingId === doc.document_id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                    </button>
+                    </button>}
                   </div>
                 </div>
               ))}
@@ -125,7 +128,7 @@ export default function DocumentsCard({
         </div>
       </div>
 
-      {showModal && (
+      {canManage && showModal && (
         <UploadModal
           entityType={activeTab}
           saleId={saleId}

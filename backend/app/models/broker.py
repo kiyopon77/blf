@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, TIMESTAMP, Enum
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, TIMESTAMP, Enum
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -13,6 +13,10 @@ class Broker(Base):
 
     company_name = Column(String(50), nullable=True)
     email = Column(String(100), nullable=True)
+    pan_encrypted = Column(Text, nullable=True)
+    pan_hash = Column(String(64), nullable=True, unique=True, index=True)
+    aadhaar_encrypted = Column(Text, nullable=True)
+    aadhaar_hash = Column(String(64), nullable=True, unique=True, index=True)
     kyc_status = Column(Enum("PENDING", "DONE", name="kyc_status"), default="PENDING")
 
     user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)

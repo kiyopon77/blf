@@ -18,7 +18,7 @@ class SalePaymentInput(BaseModel):
 
 class SaleCreate(BaseModel):
     floor_id: int
-    broker_id: int
+    broker_id: Optional[int] = None
     customer_id: int
     total_value: float
     commission_amount: Optional[float] = None
@@ -30,7 +30,7 @@ class SaleStatusUpdate(BaseModel):
 class SaleResponse(BaseModel):
     sale_id: int
     floor_id: int
-    broker_id: int
+    broker_id: Optional[int] = None
     customer_id: int
     total_value: float
     commission_amount: Optional[float] = None
@@ -56,7 +56,7 @@ class SaleDetailResponse(BaseModel):
     initiated_at: datetime
 
     # nested
-    broker_name: str
+    broker_name: Optional[str] = None
     customer_name: str
     customer_kyc_status: str
     floor_no: int
@@ -78,7 +78,7 @@ class FloorCodeSaleResponse(BaseModel):
     plot_code: str
     floor_no: int
     floor_code: str
-    broker_id: int
+    broker_id: Optional[int] = None
     customer_id: int
     total_value: float
     commission_amount: Optional[float] = None

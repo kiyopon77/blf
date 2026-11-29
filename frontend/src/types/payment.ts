@@ -16,7 +16,7 @@ export type Payment = {
   amount?: number
   total_amount?: number | null
   paid_amount?: number | null
-  mratio?: string | null
+  mratio?: "30:10:60" | "30:70" | "40:60" | null
   status: PaymentStatus
   paid_at?: string | null
   due_date?: string | null

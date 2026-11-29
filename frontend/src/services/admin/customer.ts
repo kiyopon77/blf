@@ -47,3 +47,5 @@ export const updateCustomerPan = async (
   )
   return res.data
 }
+
+export const revealCustomerIdentity = async (id: number): Promise<{pan:string|null;aadhaar:string|null}> => (await api.get(`/customers/${id}/sensitive`)).data

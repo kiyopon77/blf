@@ -6,6 +6,7 @@ export interface Customer {
   society_id: number
   full_name: string | null
   pan: string | null
+  aadhaar?: string | null
   phone: string | null
   email: string | null
   address: string | null
@@ -16,7 +17,8 @@ export interface Customer {
 export interface CreateCustomerDTO {
   society_id: number
   full_name: string
-  pan: string
+  pan?: string | null
+  aadhaar?: string | null
   phone?: string | null
   email?: string | null
   address?: string | null
@@ -28,6 +30,8 @@ export interface UpdateCustomerDTO{
   email?: string | null
   address?: string | null
   kyc_status?: KYCStatus | null
+  pan?: string | null
+  aadhaar?: string | null
 }
 
 export interface CoApplicantResponse {

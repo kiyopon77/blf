@@ -24,14 +24,14 @@ export function ProtectedRoute({
       return
     }
 
-    if (requireAdmin && role !== "admin") {
+    if (requireAdmin && role !== "admin" && role !== "super_admin") {
       router.replace("/unauthorized")
     }
   }, [accessToken, role, loading])
 
   if (loading) return null
   if (!accessToken) return null
-  if (requireAdmin && role !== "admin") return null
+  if (requireAdmin && role !== "admin" && role !== "super_admin") return null
 
   return <>{children}</>
 }

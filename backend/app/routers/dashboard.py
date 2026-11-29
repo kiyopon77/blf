@@ -6,11 +6,13 @@ from app.models.plot import Plot
 from app.models.floor import Floor, InventoryStatus
 from app.models.society import Society
 from app.schemas.dashboard import DashboardResponse
+from app.services.holds import expire_due_holds
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 
 def _build_dashboard_response(db: Session, society_id: int | None = None) -> DashboardResponse:
+    expire_due_holds(db, society_id)
     total_plots_query = db.query(Plot)
     floor_query = db.query(Floor)
 

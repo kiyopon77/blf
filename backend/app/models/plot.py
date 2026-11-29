@@ -12,6 +12,7 @@ class Plot(Base):
     area_sqyd = Column(Numeric(10, 2), nullable=True)
     area_sqft = Column(Numeric(10, 2), nullable=True)
     type = Column(CHAR(1), nullable=True)
+    plc = Column(String(100), nullable=True)
     created_at = Column(TIMESTAMP, server_default=func.now())
 
     society = relationship("Society", back_populates="plots")

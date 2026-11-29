@@ -6,23 +6,34 @@ import { getDashboard } from "@/services/dashboard"
 import { useState, useEffect } from "react"
 import { ThreeDot } from "react-loading-indicators"
 import { useAuth } from "@/context/AuthContext"
-import { useRouter } from "next/navigation"
+import SocietySelector from "@/components/SocietySelector"
+import SocietySelectionPrompt from "@/components/SocietySelectionPrompt"
+
+interface DashboardData {
+  total_floors: number
+  available: number
+  sold: number
+  hold: number
+  cancelled: number
+  investor_unit: number
+}
 
 // handles dashboard functionality
 const Dashboard = () => {
-  const [dashboard, setDashboard] = useState<any>(null)
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [activeFilter, setActiveFilter] = useState<string | null>(null)
   const {society} = useAuth()
-  const router = useRouter()
 
   useEffect(() => {
-    if(!society) router.replace("/society")
+    if (!society) { setDashboard(null); return }
+
     const loadDashboard = async () => {
       const data = await getDashboard(society)
       setDashboard(data)
     }
     loadDashboard()
-  }, [])
+  }, [society])
+  if (!society) return <SocietySelectionPrompt pageName="the plot dashboard" />
   if (!dashboard) return <div className="h-screen w-screen flex items-center justify-center">
     <ThreeDot color="#D4A22A" size="medium" text="" textColor="" />
   </div>
@@ -68,7 +79,8 @@ const Dashboard = () => {
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 p-4 md:p-10 gap-4 md:gap-8">
+      <div className="px-4 pt-5 md:px-10"><SocietySelector /></div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 px-4 py-5 md:px-10 md:py-6 gap-3 md:gap-4">
         {cards.map((card, index) => {
           const isActive = activeFilter === card.heading
 
@@ -82,7 +94,7 @@ const Dashboard = () => {
               }
               className={`
           cursor-pointer transition-transform duration-200 
-          ${isActive ? "scale-105 border-2 border-black rounded-2xl" : "hover:scale-105"}
+          ${isActive ? "scale-[1.02] ring-2 ring-gray-800 rounded-xl" : "hover:scale-[1.02]"}
         `}
             >
               <DashboardCard

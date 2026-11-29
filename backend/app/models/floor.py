@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Enum, ForeignKey, Numeric, UniqueConstraint, String
+from sqlalchemy import Column, Integer, Enum, ForeignKey, Numeric, UniqueConstraint, String, TIMESTAMP
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 import enum
@@ -20,6 +20,8 @@ class Floor(Base):
     status = Column(Enum(InventoryStatus, name="inventory_status"), default=InventoryStatus.AVAILABLE)
     active_sale_id = Column(Integer, ForeignKey("sales.sale_id"), nullable=True)
     file_path = Column(String(500), nullable=True)
+    hold_expires_at = Column(TIMESTAMP, nullable=True)
+    roof_rights_info = Column(String(255), nullable=True)
     plot = relationship("Plot", back_populates="floors")
     sale = relationship(
         "Sale",

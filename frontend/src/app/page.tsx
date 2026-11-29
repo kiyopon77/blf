@@ -17,8 +17,8 @@ export default function Home() {
       return
     }
     if (!role) return 
-    if (role === "admin") {
-      router.replace("/society")
+    if (role === "admin" || role === "super_admin") {
+      router.replace("/dashboard")
     } else if (role === "rm") {
       router.replace("/rmdashboard")
     }

@@ -7,6 +7,7 @@ import { getPlotMatrix } from "@/services/plotMatrix"
 import { ThreeDot } from "react-loading-indicators"
 import PlotTooltip, { TooltipState, FloorItem } from "./components/Tooltip"
 import { useAuth } from "@/context/AuthContext"
+import { Search } from "lucide-react"
 
 type Plot = {
   plot: string
@@ -56,6 +57,9 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
   const [floorList, setFloorList] = useState<number[]>([])
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [blockFilter, setBlockFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState("all")
   const tooltipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { society } = useAuth()
 
@@ -91,16 +95,27 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
 
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
 
-    setTooltip({
+    tooltipTimerRef.current = setTimeout(() => setTooltip({
       floor,
       plotCode,
       x: rect.left,
       y: rect.bottom + 8,
-    })
+    }), 250)
   }
 
   const handleMouseLeave = () => {
-    tooltipTimerRef.current = setTimeout(() => setTooltip(null), 120)
+    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current)
+    tooltipTimerRef.current = setTimeout(() => setTooltip(null), 200)
+  }
+
+  const handleHoldChange = (floorId: number, newStatus: string) => {
+    setPlots((current) => current.map((plot) => ({
+      ...plot,
+      floors: plot.floors.map((floor) => floor.floor_id === floorId
+        ? { ...floor, status: newStatus.toLowerCase() as FloorItem["status"] }
+        : floor),
+    })))
+    setTooltip(null)
   }
 
   const goToFloor = (floor: FloorItem, plotCode: string) => {
@@ -110,23 +125,45 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
 
   const sortedPlots = sortPlots(plots)
 
+  const blocks = Array.from(
+    new Set(
+      sortedPlots
+        .map((plot) => parsePlotLabel(plot.plot).alpha.toUpperCase())
+        .filter(Boolean)
+    )
+  )
+
+  const selectedStatus = statusFilter === "all" ? filter : statusFilter
+  const normalizedSearch = searchQuery.trim().toLowerCase()
+
   const filteredPlots = sortedPlots
     .map((plot) => {
-      if (!filter) return plot
+      const plotBlock = parsePlotLabel(plot.plot).alpha.toUpperCase()
+      if (blockFilter !== "all" && plotBlock !== blockFilter) return null
 
-      const filteredFloors = plot.floors.filter((f) => {
-        switch (filter) {
+      const plotMatchesSearch = plot.plot.toLowerCase().includes(normalizedSearch)
+      const filteredFloors = plot.floors.filter((floor) => {
+        const unitLabel = `${plot.plot}-${floor.floor}`.toLowerCase()
+        if (normalizedSearch && !plotMatchesSearch && !unitLabel.includes(normalizedSearch)) {
+          return false
+        }
+
+        switch (selectedStatus) {
           case "available":
-            return f.status === "available"
+            return floor.status === "available"
           case "sold":
-            return f.status === "sold"
+            return floor.status === "sold"
           case "on hold":
-            return f.status === "hold"
+          case "hold":
+            return floor.status === "hold"
           case "cancelled":
-            return f.status === "cancelled"
+            return floor.status === "cancelled"
           case "investor unit":
-            return f.status === "investor_unit"
+          case "investor_unit":
+            return floor.status === "investor_unit"
           case "total floors":
+          case "all":
+          case null:
             return true
           default:
             return true
@@ -138,7 +175,7 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
         floors: filteredFloors,
       }
     })
-    .filter((plot) => plot.floors.length > 0)
+    .filter((plot): plot is Plot => Boolean(plot && plot.floors.length > 0))
 
   if (loading)
     return (
@@ -157,10 +194,70 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
     )
 
   return (
-    <div className="px-10 pb-10">
-      {tooltip && <PlotTooltip data={tooltip} />}
+    <div className="px-4 md:px-10 pb-10">
+      {tooltip && (
+        <PlotTooltip
+          data={tooltip}
+          onStatusChange={handleHoldChange}
+          onMouseEnter={() => {
+            if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current)
+          }}
+          onMouseLeave={() => {
+            tooltipTimerRef.current = setTimeout(() => setTooltip(null), 200)
+          }}
+        />
+      )}
 
-      <div className="bg-white rounded-xl shadow p-4 md:p-8">
+      {/* Matrix controls */}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(240px,1.4fr)_minmax(170px,0.8fr)_minmax(170px,0.8fr)] gap-3 mb-4">
+        <label className="relative block">
+          <Search
+            size={18}
+            aria-hidden="true"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+          />
+          <span className="sr-only">Search plot or unit</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search plot or unit"
+            className="h-11 w-full rounded-lg border border-gray-300 bg-white pl-11 pr-4 text-sm text-gray-800 shadow-sm outline-none transition focus:border-[#D4A22A] focus:ring-2 focus:ring-[#D4A22A]/20"
+          />
+        </label>
+
+        <label>
+          <span className="sr-only">Filter by block</span>
+          <select
+            value={blockFilter}
+            onChange={(event) => setBlockFilter(event.target.value)}
+            className="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 shadow-sm outline-none transition focus:border-[#D4A22A] focus:ring-2 focus:ring-[#D4A22A]/20"
+          >
+            <option value="all">All Blocks</option>
+            {blocks.map((block) => (
+              <option key={block} value={block}>Block {block}</option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span className="sr-only">Filter by status</span>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 shadow-sm outline-none transition focus:border-[#D4A22A] focus:ring-2 focus:ring-[#D4A22A]/20"
+          >
+            <option value="all">All Statuses</option>
+            <option value="available">Available</option>
+            <option value="sold">Sold</option>
+            <option value="hold">On Hold</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="investor_unit">Investor Unit</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-xl font-semibold text-gray-800">
@@ -179,19 +276,21 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
         </div>
 
         {/* Grid Wrapper */}
-        <div className="overflow-x-auto pb-4">
+        <div className="overflow-x-auto rounded-lg border border-gray-200">
           <div
-            className="grid gap-y-2 min-w-[600px]"
+            className="grid min-w-[600px] bg-gray-200 gap-px"
             style={{
-              gridTemplateColumns: `5rem repeat(${floorList.length}, minmax(80px, 1fr))`,
+              gridTemplateColumns: `7rem repeat(${floorList.length}, minmax(80px, 1fr))`,
             }}
           >
           {/* Column headers */}
-          <div />
+          <div className="sticky left-0 z-20 flex items-center bg-gray-50 px-3 py-3 text-xs font-bold uppercase tracking-wide text-gray-600">
+            Plot
+          </div>
           {floorList.map((floor) => (
             <div
               key={floor}
-              className="text-center text-xs font-medium text-gray-400 pb-3 tracking-wide uppercase"
+              className="bg-gray-50 py-3 text-center text-xs font-semibold text-gray-500 tracking-wide uppercase"
             >
               Floor {floor}
             </div>
@@ -201,8 +300,8 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
           {filteredPlots.map((plot) => (
             <div key={plot.plot_id} className="contents">
               {/* Plot label */}
-              <div className="flex flex-col justify-center pr-3 py-1">
-                <span className="text-base font-semibold text-gray-700">
+              <div className="sticky left-0 z-10 flex flex-col justify-center bg-gray-50 px-3 py-2">
+                <span className="text-base font-extrabold text-gray-900">
                   {plot.plot}
                 </span>
 
@@ -226,17 +325,12 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
                 )
 
                 if (!floorData)
-                  return (
-                    <div
-                      key={`${plot.plot_id}-${floorNo}-empty`}
-                      className="p-1"
-                    />
-                  )
+                  return <div key={`${plot.plot_id}-${floorNo}-empty`} className="min-h-16 bg-white" />
 
                 const cfg = statusConfig[floorData.status]
 
                 return (
-                  <div key={`${plot.plot_id}-${floorNo}`} className="p-1">
+                  <div key={`${plot.plot_id}-${floorNo}`} className="bg-white p-1.5">
                     <button
                       onClick={() =>
                         goToFloor(floorData, plot.plot)

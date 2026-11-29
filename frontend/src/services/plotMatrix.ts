@@ -26,6 +26,9 @@ export const getPlotMatrix = async (society_id?: number | null) => {
       broker_name: f.broker_name ?? null,
       last_changed_by: f.last_changed_by ?? null,
       last_changed_at: f.last_changed_at ?? null,
+      hold_customer_name: f.hold_customer_name ?? null,
+      active_hold_id: f.active_hold_id ?? null,
+      hold_created_by: f.hold_created_by ?? null,
     })),
   }))
 
