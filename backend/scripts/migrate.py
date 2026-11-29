@@ -8,6 +8,22 @@ import psycopg
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "migrations"
 
+# Keep dependency order explicit. Several migrations share a date, and their
+# descriptive filenames do not sort in schema-dependency order (floor_holds
+# must exist before its release/expiry columns can be changed).
+MIGRATION_ORDER = (
+    "0000_init.sql",
+    "2026-03-29_add_floor_value.sql",
+    "2026-03-29_sales_floor_id_drop_unique.sql",
+    "2026-11-24_inventory_sheet_metadata.sql",
+    "2026-11-26_audit_logs.sql",
+    "2026-11-28_roles_holds_society_archive.sql",
+    "2026-11-28_floor_status_log_note.sql",
+    "2026-11-28_hold_release_note.sql",
+    "2026-11-28_remove_hold_expiry.sql",
+    "2026-11-29_sensitive_identity_fields.sql",
+)
+
 
 def checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -15,7 +31,15 @@ def checksum(path: Path) -> str:
 
 def main() -> None:
     database_url = os.environ["DATABASE_URL"]
-    files = sorted(MIGRATIONS.glob("*.sql"))
+    discovered = {path.name: path for path in MIGRATIONS.glob("*.sql")}
+    expected = set(MIGRATION_ORDER)
+    if set(discovered) != expected:
+        missing = sorted(expected - set(discovered))
+        unordered = sorted(set(discovered) - expected)
+        raise RuntimeError(
+            f"Migration manifest mismatch; missing={missing}, unordered={unordered}"
+        )
+    files = [discovered[name] for name in MIGRATION_ORDER]
     with psycopg.connect(database_url) as connection:
         with connection.cursor() as cursor:
             cursor.execute("SELECT to_regclass('public.schema_migrations')")

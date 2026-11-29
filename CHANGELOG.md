@@ -1,6 +1,8 @@
 # Changelog
 
 - Added Railway production configuration, direct `/api` compatibility, liveness/readiness endpoints, pinned backend dependencies, fail-closed migration execution, environment templates, and production health tests.
+- Verified and backed up the Railway production database, applied the approved schema migrations in dependency order, recorded migration history, and made future migration ordering explicit.
+- Removed obsolete backend startup writes to the mounted `/data` root and configured production CORS/trusted hosts for the Railway frontend and backend domains.
 
 - Reduced frontend API traffic with shared GET request deduplication, safe short-lived response caching, mutation invalidation, single-flight token refresh, lazy broker reports/sale options, and delayed plot-hover detail loading.
 

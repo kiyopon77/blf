@@ -27,7 +27,7 @@ There is no public/customer self-service surface in the current code.
 | Authentication | Email/password, bcrypt, JWT access token plus HTTP-only refresh cookie |
 | Files | S3-compatible bucket via `boto3` |
 | Runtime | Docker Compose, Nginx reverse proxy, Uvicorn |
-| Deployment | Railway is suggested by code/configuration; approved production topology is **TBD** |
+| Deployment | Verified Railway production project with separate frontend, backend, legacy `dbms` PostgreSQL, and Railway Bucket services; long-term topology approval remains **TBD** |
 
 ## Evidence and authority
 
@@ -40,13 +40,13 @@ When sources disagree, use this order until the owner approves another policy:
 5. bootstrap SQL;
 6. README and design mockups.
 
-The actual deployed schema and runtime configuration have not been inspected; they are **TBD**.
+The Railway production schema and runtime configuration were inspected on 2026-11-29. The backend uses the legacy `dbms` PostgreSQL service (not the newer unused `Postgres` service) and Railway Bucket object storage. Long-term ownership and topology approval remain **TBD**.
 
 ## Environments
 
 - Local Docker topology exists for database, backend, frontend, pgAdmin, and Nginx.
 - Environment files exist in `backend/`, `frontend/`, and `dbms/db/` and are currently tracked by Git.
-- A production or staging URL, account ownership, backup policy, monitoring, alerting, and deployment process are **TBD**.
+- Production currently runs on Railway. A verified database dump was taken before the 2026-11-29 schema update. Staging, account ownership, recurring backup policy, monitoring, alerting, and the final deployment process remain **TBD**.
 
 ## Constraints
 

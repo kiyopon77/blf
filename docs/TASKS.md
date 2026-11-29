@@ -6,8 +6,8 @@ No implementation may start until the owner approves the documentation and resol
 
 - [ ] Owner approves or edits this documentation set.
 - [ ] Resolve the blocking questions below.
-- [ ] Identify staging/production environments and current database schema.
-- [ ] Back up any existing database and object-storage data before changes.
+- [x] Identify the Railway production environment and current database schema.
+- [x] Back up the existing production database before schema changes; object-storage backup policy remains **TBD**.
 - [ ] Decide whether committed secrets are real; rotate them and remove them from Git history if required.
 
 ## Phase 1 — make the baseline reproducible
@@ -17,7 +17,7 @@ No implementation may start until the owner approves the documentation and resol
 - [ ] Pin Python dependency versions and create a repeatable backend environment.
 - [ ] Reconcile Docker, Nginx, frontend API base URL, FastAPI `root_path`, and actual deployment routing.
 - [ ] Reconcile bootstrap SQL, applied migrations, ORM models, API schemas, and TypeScript types.
-- [ ] Add a migration runner/version table; current migration application process is **TBD**.
+- [x] Add a migration runner/version table with explicit dependency ordering and record the verified production baseline.
 - [ ] Verify a clean database can start and a legacy database can migrate without data loss.
 
 ## Phase 2 — security and correctness
