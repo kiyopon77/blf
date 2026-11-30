@@ -1,5 +1,7 @@
 # Changelog
 
+- Fixed customer updates for legacy 10-digit phone values by normalizing them to the approved country-code and five-digit grouping, and surfaced API validation details instead of a generic save error.
+
 - Locked plot-level broker assignment and changed Broker Edit to open the highlighted Brokers master record in a new tab.
 - Split customer replacement and move-to-co-applicant into distinct actions, and added password-confirmed promotion of a co-applicant to primary while retaining the former primary as co-applicant.
 

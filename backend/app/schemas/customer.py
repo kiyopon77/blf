@@ -3,6 +3,23 @@ import re
 from datetime import datetime
 from typing import Optional
 
+
+def normalize_phone(value: Optional[str]) -> Optional[str]:
+    if not value:
+        return None
+    value = value.strip()
+    if re.fullmatch(r"\+[1-9]\d{0,3}\s\d{5}\s\d{5}", value):
+        return value
+    digits = re.sub(r"\D", "", value)
+    if len(digits) == 10:
+        return f"+91 {digits[:5]} {digits[5:]}"
+    if 11 <= len(digits) <= 14:
+        local = digits[-10:]
+        country = digits[:-10]
+        if country and country[0] != "0":
+            return f"+{country} {local[:5]} {local[5:]}"
+    return value
+
 class CustomerBase(BaseModel):
     society_id: int
     full_name: Optional[str] = None
@@ -25,9 +42,10 @@ class CustomerCreate(CustomerBase):
             raise ValueError("PAN must use the format ABCDE1234F")
         return value.upper() if value else value
 
-    @field_validator("phone")
+    @field_validator("phone", mode="before")
     @classmethod
     def validate_phone(cls, value: Optional[str]):
+        value = normalize_phone(value)
         if value and not re.fullmatch(r"\+[1-9]\d{0,3}\s\d{5}\s\d{5}", value):
             raise ValueError("Phone must include a country code and 10-digit number")
         return value
@@ -47,9 +65,10 @@ class CustomerUpdate(BaseModel):
     pan: Optional[str] = None
     aadhaar: Optional[str] = None
 
-    @field_validator("phone")
+    @field_validator("phone", mode="before")
     @classmethod
     def validate_phone(cls, value: Optional[str]):
+        value = normalize_phone(value)
         if value and not re.fullmatch(r"\+[1-9]\d{0,3}\s\d{5}\s\d{5}", value):
             raise ValueError("Phone must include a country code and 10-digit number")
         return value
