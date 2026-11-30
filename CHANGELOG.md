@@ -3,6 +3,7 @@
 - Fixed production customer creation and sale creation by aligning the customer KYC model with PostgreSQL's `kyc_status` enum.
 - Improved plot details with password-confirmed PAN/Aadhaar editing, N/A for missing identity fields, masked-last-four Aadhaar display, View/Hide identity controls, sequential milestone states, and milestone placement directly after Floor & Value.
 - Made dashboard hover history compact with only the latest two entries, added current/done/upcoming milestone context, and added indicators for HOLDs without sales and SOLD units missing a sale value.
+- Refined dashboard hover milestones into a single scrollable row of equal-sized cards, emphasizing the current pending stage while keeping completed stages green and future stages quietly grey.
 
 - Added Railway production configuration, direct `/api` compatibility, liveness/readiness endpoints, pinned backend dependencies, fail-closed migration execution, environment templates, and production health tests.
 - Verified and backed up the Railway production database, applied the approved schema migrations in dependency order, recorded migration history, and made future migration ordering explicit.
