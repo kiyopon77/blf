@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Header
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_admin, require_recent_password, get_effective_society_id, ensure_society_access, is_admin
+from app.core.dependencies import get_current_user, require_admin, require_recent_password, validate_recent_password, get_effective_society_id, ensure_society_access, is_admin
 from app.models.broker import Broker
 from app.schemas.broker import BrokerCreate, BrokerUpdate, BrokerResponse, BrokerSensitiveResponse
 from app.services.pii import encrypt_value, decrypt_value, lookup_hash, mask_pan, mask_aadhaar, normalize_pan, normalize_aadhaar
@@ -96,10 +96,12 @@ def create_broker(data: BrokerCreate, db: Session = Depends(get_db), current_use
 
 
 @router.put("/{broker_id}", response_model=BrokerResponse)
-def update_broker(broker_id: int, data: BrokerUpdate, db: Session = Depends(get_db), admin=Depends(require_admin)):
+def update_broker(broker_id: int, data: BrokerUpdate, db: Session = Depends(get_db), admin=Depends(require_admin), x_reauth_token: Optional[str] = Header(default=None)):
     broker = db.query(Broker).filter(Broker.broker_id == broker_id).first()
     if not broker:
         raise HTTPException(status_code=404, detail="Broker not found")
+    if {"pan", "aadhaar"} & data.model_fields_set:
+        validate_recent_password(admin, x_reauth_token)
 
     update_data = data.model_dump(exclude_none=True)
     pan = normalize_pan(update_data.pop("pan", None))

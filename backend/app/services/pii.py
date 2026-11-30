@@ -46,4 +46,4 @@ def mask_pan(value: str | None) -> str | None:
 
 
 def mask_aadhaar(value: str | None) -> str | None:
-    return f"XXXX XXXX {value[-4:]}" if value else None
+    return f"**** **** {value[-4:]}" if value else None

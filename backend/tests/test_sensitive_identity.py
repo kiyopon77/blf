@@ -28,4 +28,4 @@ def test_identity_normalization_and_masking():
     assert normalize_pan("abcde 1234 f") == "ABCDE1234F"
     assert normalize_aadhaar("2345 6789 0123") == "234567890123"
     assert mask_pan("ABCDE1234F") == "AB******4F"
-    assert mask_aadhaar("234567890123") == "XXXX XXXX 0123"
+    assert mask_aadhaar("234567890123") == "**** **** 0123"

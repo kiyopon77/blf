@@ -348,6 +348,8 @@ export default function PlotMatrix({ filter }: { filter: string | null }) {
                       `}
                     >
                       {plot.plot}-{floorData.floor}
+                      {floorData.status === "hold" && floorData.active_hold_id && !floorData.active_sale_id && <span title="HOLD recorded; full sale not created" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-green-600 ring-2 ring-white" />}
+                      {floorData.status === "sold" && !floorData.sale_value && <span title="Sold unit is missing sale value" className="absolute right-1 top-0.5 text-base font-black text-red-700">!</span>}
                     </button>
                   </div>
                 )

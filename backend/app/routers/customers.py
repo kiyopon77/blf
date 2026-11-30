@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Header
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_admin, require_recent_password, get_effective_society_id, ensure_society_access
+from app.core.dependencies import get_current_user, require_admin, require_recent_password, validate_recent_password, get_effective_society_id, ensure_society_access
 from app.models.customer import Customer
 from app.schemas.customer import CustomerCreate, CustomerUpdate, CustomerResponse, CustomerPanUpdate, CustomerSensitiveResponse
 from app.services.pii import encrypt_value, decrypt_value, lookup_hash, mask_pan, mask_aadhaar, normalize_pan, normalize_aadhaar
@@ -71,11 +71,13 @@ def create_customer(data: CustomerCreate, db: Session = Depends(get_db), user=De
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
-def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depends(get_db), user=Depends(require_admin)):
+def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depends(get_db), user=Depends(require_admin), x_reauth_token: Optional[str] = Header(default=None)):
     customer = db.query(Customer).filter(Customer.customer_id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
     ensure_society_access(user, customer.society_id)
+    if {"pan", "aadhaar"} & data.model_fields_set:
+        validate_recent_password(user, x_reauth_token)
     values = data.model_dump(exclude_none=True)
     pan = normalize_pan(values.pop("pan", None))
     aadhaar = normalize_aadhaar(values.pop("aadhaar", None))

@@ -138,6 +138,7 @@ export default function Plot() {
             canEdit={canAdminEdit}
             onUpdated={load}
           />
+          <MilestoneCard payments={data.payments} />
           <div data-edit-section="payments" data-edit-label="Payment & Financial Status"><PaymentInfoCard payments={data.payments} saleValue={Number(sale?.total_value || 0)} canEdit={canAdminEdit} onUpdated={load} /></div>
           <div data-edit-section="broker" data-edit-label="Broker Information"><BrokerInfoCard
             broker={broker?.broker_name ?? sale?.broker_name}
@@ -160,6 +161,7 @@ export default function Plot() {
               undefined
             }
             pan={customer?.pan ?? undefined}
+            aadhaar={customer?.aadhaar ?? undefined}
             phone={customer?.phone ?? undefined}
             email={customer?.email ?? undefined}
             address={customer?.address ?? undefined}
@@ -171,7 +173,6 @@ export default function Plot() {
           {customer && (
             <div data-edit-section="coapplicants" data-edit-label="Co-Applicants"><CoApplicantCard coApplicants={coApplicants ?? []} customerId={customer.customer_id} onUpdated={load} /></div>
           )}
-          <MilestoneCard payments={data?.payments} />
           {sale && (
             <DocumentsCard entityType="SALE" saleId={sale.sale_id} />
           )}

@@ -27,7 +27,8 @@ const formatMilestone = (m: string) =>
 // handles milestone card functionality
 const MilestoneCard = ({ payments = [] }: { payments?: Payment[] }) => {
 
-  const items: StepsProps["items"] = milestoneTimeline.map(m => {
+  const current = milestoneTimeline.findIndex(m => payments.find(p => p.milestone === m)?.status !== "DONE")
+  const items: StepsProps["items"] = milestoneTimeline.map((m, index) => {
 
     const payment = payments.find(p => p.milestone === m)
 
@@ -38,20 +39,15 @@ const MilestoneCard = ({ payments = [] }: { payments?: Payment[] }) => {
           className={
             payment?.status === "DONE"
               ? "text-green-600 font-bold"
-              : payment?.status === "PENDING"
-                ? "text-red-500 font-semibold"
+              : index === current
+                ? "text-amber-700 font-semibold"
                 : "text-gray-400"
           }
         >
-          {payment ? payment.status : "PENDING"}
+          {payment?.status === "DONE" ? "DONE" : index === current ? "PENDING" : "UPCOMING"}
         </span>
       )
     }
-  })
-
-  const current = milestoneTimeline.findIndex(m => {
-    const payment = payments.find(p => p.milestone === m)
-    return !payment || payment.status !== "DONE"
   })
 
   const safeCurrent = current === -1 ? milestoneTimeline.length - 1 : current

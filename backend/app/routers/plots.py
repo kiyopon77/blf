@@ -9,7 +9,6 @@ from app.models.broker import Broker
 from app.models.user import User
 from app.models.floor_log import FloorStatusLog
 from app.models.hold import FloorHold, HoldStatus
-from app.services.holds import expire_due_holds
 from app.schemas.plot import PlotCreate, PlotUpdate, PlotResponse, PlotMatrixResponse, FloorMatrixItem
 from app.schemas.floor import FloorResponse
 from typing import List, Optional
@@ -25,7 +24,6 @@ def get_plots_matrix(
     user=Depends(get_current_user)
 ):
     scoped_society_id = get_effective_society_id(user, society_id)
-    expire_due_holds(db, scoped_society_id)
     plots_query = db.query(Plot)
     if scoped_society_id is not None:
         plots_query = plots_query.filter(Plot.society_id == scoped_society_id)
@@ -41,6 +39,7 @@ def get_plots_matrix(
         floor_items = []
         for floor in floors:
             sale_status = None
+            sale_value = None
             broker_name = None
             
             last_changed_by = None
@@ -54,6 +53,7 @@ def get_plots_matrix(
                 sale = db.query(Sale).filter(Sale.sale_id == floor.active_sale_id).first()
                 if sale:
                     sale_status = sale.status
+                    sale_value = float(sale.total_value) if sale.total_value is not None else None
                     broker = db.query(Broker).filter(Broker.broker_id == sale.broker_id).first()
                     if broker:
                         broker_name = broker.broker_name
@@ -87,6 +87,7 @@ def get_plots_matrix(
                 status=floor.status,
                 active_sale_id=floor.active_sale_id,
                 sale_status=sale_status,
+                sale_value=sale_value,
                 broker_name=broker_name,
                 last_changed_by=last_changed_by,
                 last_changed_at=last_changed_at,

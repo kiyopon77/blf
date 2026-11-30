@@ -20,6 +20,8 @@ export interface UpdateBrokerPayload {
   phone?: string | null
   user_id?: number | null
   society_id?: number | null
+  pan?: string | null
+  aadhaar?: string | null
 }
 
 // GET

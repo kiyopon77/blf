@@ -12,6 +12,7 @@ export type FloorItem = {
   status: "available" | "sold" | "hold" | "cancelled" | "investor_unit"
   active_sale_id: number | null
   sale_status?: string | null
+  sale_value?: number | null
   broker_name?: string | null
   last_changed_by?: string | null
   last_changed_at?: string | null
@@ -80,16 +81,17 @@ export default function PlotTooltip({ data, onMouseEnter, onMouseLeave, onStatus
       )}
 
       <div className="mt-3 border-t border-gray-200 pt-3">
-        {payments.length > 0 && <><p className="text-xs font-bold uppercase tracking-wide text-gray-500">Transaction milestones</p><div className="mt-2 grid grid-cols-2 gap-1">{payments.map((payment) => <div key={payment.payment_id} className="rounded bg-gray-50 px-2 py-1 text-xs"><b>{payment.milestone.replaceAll("_", " ")}</b><span className={`ml-1 ${payment.status === "DONE" ? "text-green-700" : "text-amber-700"}`}>{payment.status}</span></div>)}</div></>}
+        {payments.length > 0 && <><p className="text-xs font-bold uppercase tracking-wide text-gray-500">Current milestone</p><div className="mt-2 grid grid-cols-2 gap-1">{payments.map((payment, index) => { const current = payments.findIndex((item) => item.status !== "DONE"); const label = payment.status === "DONE" ? "DONE" : index === current ? "PENDING" : "UPCOMING"; return <div key={payment.payment_id} className="rounded bg-gray-50 px-2 py-1 text-[11px]"><b>{payment.milestone.replaceAll("_", " ")}</b><span className={`ml-1 ${label === "DONE" ? "text-green-700" : label === "PENDING" ? "text-amber-700" : "text-gray-400"}`}>{label}</span></div> })}</div></>}
         <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Status history</p>
         {logsLoading ? <p className="mt-2 text-xs text-gray-400">Loading history...</p> : logs.length === 0 ? <p className="mt-2 text-xs text-gray-400">No previous status changes.</p> : <div className="mt-2 max-h-40 space-y-2 overflow-y-auto">
-          {logs.map((log) => <div key={log.log_id} className="rounded-lg bg-gray-50 p-2 text-xs">
+          {logs.slice(0, 2).map((log) => <div key={log.log_id} className="rounded bg-gray-50 px-2 py-1.5 text-[11px]">
             <p className="font-semibold text-gray-800">{log.old_status || "Initial"} to {log.new_status || "Updated"}</p>
             <p className="mt-0.5 text-gray-500">By {log.changed_by_name || `User ${log.changed_by}`}</p>
             {log.note && <p className="mt-1 text-gray-600">Note: {log.note}</p>}
             <p className="text-gray-400">{new Date(log.changed_at).toLocaleString()}</p>
           </div>)}
         </div>}
+        {logs.length > 0 && <p className="mt-2 text-[10px] text-gray-400">Open the property page for full transaction history.</p>}
       </div>
 
       <p className="mt-3 text-xs text-gray-400">Click the unit to manage its hold or sale.</p>
