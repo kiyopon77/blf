@@ -22,6 +22,7 @@ const BrokersPage = () => {
   const [selectedBroker, setSelectedBroker] = useState<any>(null)
   const [performance, setPerformance] = useState<Performance[]>([])
   const [view, setView] = useState<"list" | "performance">("list")
+  const [highlightedBrokerId, setHighlightedBrokerId] = useState<number | null>(null)
   const { society, user } = useAuth()
 
   useEffect(() => {
@@ -42,6 +43,14 @@ const BrokersPage = () => {
     if (view !== "performance" || performance.length) return
     getBrokerPerformance(society).then(setPerformance).catch(() => setPerformance([]))
   }, [view, performance.length, society])
+
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("brokerId"))
+    if (!id) return
+    setHighlightedBrokerId(id)
+    setView("list")
+    window.setTimeout(() => document.getElementById(`broker-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150)
+  }, [brokers.length])
 
   return (
     <div className="p-6 w-full h-full">
@@ -66,6 +75,7 @@ const BrokersPage = () => {
             setSelectedBroker(b)
             setEditOpen(true)
           }}
+          highlightedBrokerId={highlightedBrokerId}
         />
       )}
 

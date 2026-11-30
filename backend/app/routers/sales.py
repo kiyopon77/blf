@@ -9,7 +9,8 @@ from app.models.payment import Payment, MilestoneType, MilestoneStatus
 from app.models.broker import Broker
 from app.models.customer import Customer
 from app.models.coapplicant import CoApplicant
-from app.schemas.sale import SaleCreate, SaleStatusUpdate, SaleResponse, SaleDetailResponse, SaleUpdate, FloorInfoResponse, FloorCodeSaleResponse, MoveCustomerToCoApplicant
+from app.schemas.sale import SaleCreate, SaleStatusUpdate, SaleResponse, SaleDetailResponse, SaleUpdate, FloorInfoResponse, FloorCodeSaleResponse, MoveCustomerToCoApplicant, PromoteCoApplicant
+from app.services.pii import encrypt_value, lookup_hash, normalize_pan
 from app.schemas.payment import PaymentResponse
 from app.models.hold import FloorHold, HoldStatus
 from typing import List, Optional
@@ -280,10 +281,6 @@ def update_sale(sale_id: int, data: SaleUpdate, db: Session = Depends(get_db), a
         raise HTTPException(status_code=404, detail="Sale not found")
     ensure_society_access(admin, sale.floor.plot.society_id)
     values = data.model_dump(exclude_none=True)
-    if "broker_id" in values:
-        broker = db.query(Broker).filter(Broker.broker_id == values["broker_id"]).first()
-        if not broker or broker.society_id != sale.floor.plot.society_id:
-            raise HTTPException(status_code=400, detail="Broker must belong to the same society")
     if "customer_id" in values:
         customer = db.query(Customer).filter(Customer.customer_id == values["customer_id"]).first()
         if not customer or customer.society_id != sale.floor.plot.society_id:
@@ -312,6 +309,34 @@ def move_customer_to_coapplicant(sale_id: int, data: MoveCustomerToCoApplicant, 
     if not existing:
         db.add(CoApplicant(customer_id=new_customer.customer_id, full_name=old_customer.full_name or "Unnamed customer", phone=old_customer.phone, email=old_customer.email, address=old_customer.address, kyc_status=old_customer.kyc_status))
     sale.customer_id = new_customer.customer_id
+    db.commit()
+    db.refresh(sale)
+    return sale
+
+
+@router.post("/{sale_id}/promote-coapplicant", response_model=SaleResponse)
+def promote_coapplicant(sale_id: int, data: PromoteCoApplicant, db: Session = Depends(get_db), admin=Depends(require_admin), x_reauth_token: Optional[str] = Header(default=None)):
+    validate_recent_password(admin, x_reauth_token)
+    sale = db.query(Sale).filter(Sale.sale_id == sale_id).with_for_update().first()
+    if not sale:
+        raise HTTPException(status_code=404, detail="Sale not found")
+    ensure_society_access(admin, sale.floor.plot.society_id)
+    promoted = db.query(CoApplicant).filter(CoApplicant.coapplicant_id == data.coapplicant_id, CoApplicant.customer_id == sale.customer_id).with_for_update().first()
+    if not promoted:
+        raise HTTPException(status_code=404, detail="Co-applicant is not linked to this sale's primary customer")
+    pan = normalize_pan(promoted.pan)
+    if pan and db.query(Customer).filter(Customer.pan_hash == lookup_hash(pan)).first():
+        raise HTTPException(status_code=400, detail="This co-applicant PAN already belongs to a customer record")
+    old_customer = sale.customer
+    new_customer = Customer(society_id=old_customer.society_id, full_name=promoted.full_name, phone=promoted.phone, email=promoted.email, address=promoted.address, kyc_status=promoted.kyc_status, pan=None, pan_encrypted=encrypt_value(pan), pan_hash=lookup_hash(pan))
+    db.add(new_customer)
+    db.flush()
+    for coapplicant in list(old_customer.coapplicants):
+        if coapplicant.coapplicant_id != promoted.coapplicant_id:
+            coapplicant.customer_id = new_customer.customer_id
+    db.add(CoApplicant(customer_id=new_customer.customer_id, full_name=old_customer.full_name or "Unnamed customer", phone=old_customer.phone, email=old_customer.email, address=old_customer.address, kyc_status=old_customer.kyc_status))
+    sale.customer_id = new_customer.customer_id
+    db.delete(promoted)
     db.commit()
     db.refresh(sale)
     return sale

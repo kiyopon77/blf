@@ -144,12 +144,9 @@ export default function Plot() {
             broker={broker?.broker_name ?? sale?.broker_name}
             phone={broker?.phone ?? undefined}
             brokerId={broker?.broker_id}
-            saleId={sale?.sale_id}
-            societyId={society ?? undefined}
             pan={broker?.pan ?? undefined}
             aadhaar={broker?.aadhaar ?? undefined}
             canEdit={canAdminEdit}
-            onUpdated={load}
           /></div>
           <div data-edit-section="customer" data-edit-label="Customer Compliance"><CustomerCard
             kyc={
@@ -176,7 +173,7 @@ export default function Plot() {
             onUpdated={load}
           /></div>
           {customer && (
-            <div data-edit-section="coapplicants" data-edit-label="Co-Applicants"><CoApplicantCard coApplicants={coApplicants ?? []} customerId={customer.customer_id} onUpdated={load} /></div>
+            <div data-edit-section="coapplicants" data-edit-label="Co-Applicants"><CoApplicantCard coApplicants={coApplicants ?? []} customerId={customer.customer_id} saleId={sale?.sale_id} onUpdated={load} /></div>
           )}
           {sale && (
             <DocumentsCard entityType="SALE" saleId={sale.sale_id} />

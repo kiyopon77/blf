@@ -32,7 +32,6 @@ export type UpdateSaleDTO = {
   total_value?: number | null
   commission_amount?: number | null
   initiated_at?: string | null
-  broker_id?: number | null
   customer_id?: number | null
 }
 

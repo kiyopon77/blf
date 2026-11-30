@@ -62,6 +62,7 @@ No implementation may start until the owner approves the documentation and resol
 - [x] Require an approved payment structure in every sale-creation flow and allocate financial milestones from the sale value with token included in ATS.
 - [x] Separate plot-level broker assignment from Brokers master editing, protect customers shared across properties, and support fresh/replacement primary customers plus password-confirmed conversion of the former primary to co-applicant.
 - [x] Replace ambiguous blank sensitive fields with explicit PAN/Aadhaar Add/Edit actions, `N/A` for missing values, and password-confirmed save/reveal behavior.
+- [x] Lock broker assignment on plot details, deep-link to its highlighted Brokers master record, separate customer replacement from move-to-co-applicant, and support password-confirmed co-applicant promotion to primary.
 
 ## Phase 4 — testing
 

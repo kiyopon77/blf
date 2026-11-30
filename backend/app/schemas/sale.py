@@ -90,8 +90,10 @@ class SaleUpdate(BaseModel):
     total_value: Optional[float] = None
     initiated_at: Optional[datetime] = None
     commission_amount: Optional[float] = None
-    broker_id: Optional[int] = None
     customer_id: Optional[int] = None
 
 class MoveCustomerToCoApplicant(BaseModel):
     new_primary_customer_id: int
+
+class PromoteCoApplicant(BaseModel):
+    coapplicant_id: int

@@ -10,9 +10,9 @@ const formatDate = (date: string) => {
 }
 
 // handles broker row functionality
-const BrokerRow = ({ b, setBrokers, onEdit }: any) => {
+const BrokerRow = ({ b, setBrokers, onEdit, highlighted }: any) => {
   return (
-    <tr className="hover:bg-gray-50 transition-colors duration-150">
+    <tr id={`broker-${b.broker_id}`} className={`transition-colors duration-150 ${highlighted ? "bg-amber-100 ring-2 ring-inset ring-amber-500" : "hover:bg-gray-50"}`}>
 
       <td className="px-6 py-3 font-semibold text-gray-900">
         #{b.broker_id}

@@ -2,7 +2,7 @@
 import BrokerRow from "./BrokerRow"
 
 // handles broker table functionality
-const BrokerTable = ({ brokers, setBrokers, onEdit }: any) => {
+const BrokerTable = ({ brokers, setBrokers, onEdit, highlightedBrokerId }: any) => {
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
@@ -26,6 +26,7 @@ const BrokerTable = ({ brokers, setBrokers, onEdit }: any) => {
                 b={b}
                 setBrokers={setBrokers}
                 onEdit={onEdit}
+                highlighted={b.broker_id === highlightedBrokerId}
               />
             ))}
           </tbody>

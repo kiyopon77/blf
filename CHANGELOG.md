@@ -1,5 +1,8 @@
 # Changelog
 
+- Locked plot-level broker assignment and changed Broker Edit to open the highlighted Brokers master record in a new tab.
+- Split customer replacement and move-to-co-applicant into distinct actions, and added password-confirmed promotion of a co-applicant to primary while retaining the former primary as co-applicant.
+
 - Separated sale-specific broker assignment from shared broker master editing.
 - Protected customer records shared across properties and added existing/fresh customer replacement with an optional password-confirmed move of the former primary to co-applicant.
 - Replaced blank PAN/Aadhaar edit fields with explicit Add/Edit and Save controls, password confirmation, masked display, and `N/A` when missing.
