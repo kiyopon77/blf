@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, TIMESTAMP
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, TIMESTAMP, Enum
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -17,7 +17,7 @@ class Customer(Base):
     phone = Column(String(20))
     email = Column(String(100))
     address = Column(Text)
-    kyc_status = Column(String(20), default="PENDING")
+    kyc_status = Column(Enum("PENDING", "DONE", name="kyc_status"), default="PENDING")
     created_at = Column(TIMESTAMP, server_default=func.now())
     coapplicants = relationship("CoApplicant", back_populates="customer")
 
