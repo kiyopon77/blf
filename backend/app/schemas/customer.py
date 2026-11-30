@@ -82,6 +82,7 @@ class CustomerResponse(CustomerBase):
     customer_id: int
     kyc_status: str
     created_at: datetime
+    linked_sales_count: int = 0
 
     class Config:
         from_attributes = True

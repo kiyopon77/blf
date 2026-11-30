@@ -59,6 +59,9 @@ No implementation may start until the owner approves the documentation and resol
 - [ ] After naming approval, rename the **Society Manager** navigation/page label to **Societies** without changing authorization.
 - [ ] After approval, preserve the current database row-lock HOLD protection and add conflict refresh/message UX plus a concurrent integration test proving exactly one winner.
 - [ ] After approval, make the Notes editor fill its section and replace ambiguous broker-selection confirmation with an accessible green Done action below the search field.
+- [x] Require an approved payment structure in every sale-creation flow and allocate financial milestones from the sale value with token included in ATS.
+- [x] Separate plot-level broker assignment from Brokers master editing, protect customers shared across properties, and support fresh/replacement primary customers plus password-confirmed conversion of the former primary to co-applicant.
+- [x] Replace ambiguous blank sensitive fields with explicit PAN/Aadhaar Add/Edit actions, `N/A` for missing values, and password-confirmed save/reveal behavior.
 
 ## Phase 4 — testing
 

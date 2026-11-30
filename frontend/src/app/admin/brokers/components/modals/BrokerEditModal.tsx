@@ -1,133 +1,22 @@
-// app/admin/brokers/components/modals/BrokerEditModal.tsx
 "use client"
 
 import { useEffect, useState } from "react"
 import { updateBroker } from "@/services/admin/broker"
-import { useAuth } from "@/context/AuthContext"
-import AdminButton from "@/components/ui/AdminButton"
-import DeleteButton from "@/components/ui/DeleteButton"
-import { X, Check } from "lucide-react"
+import type { Broker } from "@/types/broker"
 
-// handles broker edit modal functionality
-const BrokerEditModal = ({ open, setOpen, broker, setBrokers }: any) => {
-  const [form, setForm] = useState({
-    broker_name: "",
-    phone: "",
-  })
+type Props = { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>>; broker: Broker | null; setBrokers: React.Dispatch<React.SetStateAction<Broker[]>> }
 
-  const { user, society } = useAuth()
-
+export default function BrokerEditModal({ open, setOpen, broker, setBrokers }: Props) {
+  const [form, setForm] = useState({ broker_name: "", phone: "", company_name: "", email: "", kyc_status: "PENDING" as "PENDING" | "DONE" })
+  const [sensitive, setSensitive] = useState<"pan" | "aadhaar" | null>(null)
+  const [sensitiveValue, setSensitiveValue] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
-
-  useEffect(() => {
-    if (broker && open) {
-      setForm({
-        broker_name: broker.broker_name || "",
-        phone: broker.phone || "",
-      })
-    }
-  }, [broker, open])
-
+  useEffect(() => { if (broker && open) setForm({ broker_name: broker.broker_name || "", phone: broker.phone || "", company_name: broker.company_name || "", email: broker.email || "", kyc_status: broker.kyc_status || "PENDING" }) }, [broker, open])
   if (!open || !broker) return null
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
-  }
-
-  const handleSubmit = async (e: React.SubmitEvent) => {
-    e.preventDefault()
-    setError("")
-    setLoading(true)
-
-    try {
-      const payload = {
-        broker_name: form.broker_name,
-        phone: form.phone,
-        user_id: user.user_id,
-        society_id: society 
-      }
-
-      const updated = await updateBroker(broker.broker_id, payload)
-
-      setBrokers((prev: any) =>
-        prev.map((x: any) =>
-          x.broker_id === broker.broker_id ? updated : x
-        )
-      )
-
-      setOpen(false)
-    } catch (err) {
-      setError("Failed to update broker.")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
-
-        {/* Header */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-bold">Edit Broker</h2>
-          <button
-            onClick={() => setOpen(false)}
-            className="text-gray-400 hover:text-gray-600 text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-
-          {/* Name */}
-          <div className="flex flex-col gap-1">
-            <label className="text-sm text-gray-600">Channel Partner</label>
-            <input
-              name="broker_name"
-              value={form.broker_name}
-              onChange={handleChange}
-              required
-              className="border border-gray-300 rounded-md p-2 text-sm"
-            />
-          </div>
-
-          {/* Phone */}
-          <div className="flex flex-col gap-1">
-            <label className="text-sm text-gray-600">Phone</label>
-            <input
-              name="phone"
-              value={form.phone}
-              onChange={handleChange}
-              required
-              className="border border-gray-300 rounded-md p-2 text-sm"
-            />
-          </div>
-
-          {/* Error */}
-          {error && <p className="text-red-500 text-sm">{error}</p>}
-
-          {/* Actions */}
-          <div className="flex justify-end gap-2 mt-2">
-            <DeleteButton onClick={() => setOpen(false)} icon={<X size={16} />}>
-              Cancel
-            </DeleteButton>
-
-            <AdminButton
-              type="submit"
-              disabled={loading}
-              icon={<Check size={16} />}
-            >
-              {loading ? "Updating..." : "Update"}
-            </AdminButton>
-          </div>
-        </form>
-
-      </div>
-    </div>
-  )
+  const save = async (event: React.SubmitEvent<HTMLFormElement>) => { event.preventDefault(); setLoading(true); setError(""); try { const updated = await updateBroker(broker.broker_id, { ...form, ...(sensitive ? { [sensitive]: sensitiveValue } : {}) }); setBrokers(rows => rows.map(row => row.broker_id === broker.broker_id ? updated : row)); setOpen(false) } catch { setError("Failed to update broker.") } finally { setLoading(false) } }
+  const input = (key: "broker_name" | "phone" | "company_name" | "email", label: string, type = "text") => <label className="flex flex-col gap-1 text-sm text-gray-600">{label}<input type={type} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} className="rounded-md border p-2 text-sm" /></label>
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form onSubmit={save} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-xl"><div className="mb-4 flex justify-between"><h2 className="text-xl font-bold">Edit Broker Master</h2><button type="button" onClick={() => setOpen(false)} aria-label="Close">✕</button></div><div className="flex flex-col gap-4">{input("broker_name", "Channel partner")}{input("phone", "Phone")}{input("company_name", "Company")}{input("email", "Email", "email")}<label className="text-sm text-gray-600">KYC status<select value={form.kyc_status} onChange={event => setForm(current => ({ ...current, kyc_status: event.target.value as "PENDING" | "DONE" }))} className="mt-1 w-full rounded-md border p-2"><option value="PENDING">PENDING</option><option value="DONE">DONE</option></select></label><Protected label="PAN" value={broker.pan} active={sensitive === "pan"} onEdit={() => { setSensitive("pan"); setSensitiveValue("") }} input={sensitive === "pan" ? <input value={sensitiveValue} placeholder="ABCDE1234F" onChange={event => setSensitiveValue(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 10))} className="mt-2 w-full rounded border p-2" /> : null} /><Protected label="Aadhaar" value={broker.aadhaar} active={sensitive === "aadhaar"} onEdit={() => { setSensitive("aadhaar"); setSensitiveValue("") }} input={sensitive === "aadhaar" ? <input value={sensitiveValue} placeholder="1234 5678 9012" onChange={event => setSensitiveValue(event.target.value)} className="mt-2 w-full rounded border p-2" /> : null} />{sensitive && <p className="text-xs text-gray-500">Saving this protected value requires password confirmation.</p>}{error && <p className="text-sm text-red-600">{error}</p>}<div className="flex justify-end gap-2"><button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button><button disabled={loading} className="rounded bg-black px-4 py-2 font-semibold text-white">{loading ? "Saving..." : "Save record"}</button></div></div></form></div>
 }
 
-export default BrokerEditModal
+function Protected({ label, value, active, onEdit, input }: { label: string; value?: string | null; active: boolean; onEdit: () => void; input: React.ReactNode }) { return <div className="rounded border p-3"><div className="flex justify-between gap-2"><span className="text-sm text-gray-600">{label}: <b>{value || "N/A"}</b></span><button type="button" onClick={onEdit} className="text-sm font-semibold text-blue-700">{value ? `Edit ${label}` : `Add ${label}`}</button></div>{active && input}</div> }

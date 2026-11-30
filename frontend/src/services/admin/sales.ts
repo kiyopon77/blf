@@ -54,3 +54,5 @@ export const getSalePayments = async (sale_id: number): Promise<Payment[]> => {
   const res = await api.get<Payment[]>(`/sales/${sale_id}/payments`)
   return res.data
 }
+
+export const moveSaleCustomerToCoApplicant = async (saleId: number, newPrimaryCustomerId: number): Promise<Sale> => (await api.post(`/sales/${saleId}/move-customer-to-coapplicant`, { new_primary_customer_id: newPrimaryCustomerId })).data

@@ -144,6 +144,8 @@ export default function Plot() {
             broker={broker?.broker_name ?? sale?.broker_name}
             phone={broker?.phone ?? undefined}
             brokerId={broker?.broker_id}
+            saleId={sale?.sale_id}
+            societyId={society ?? undefined}
             pan={broker?.pan ?? undefined}
             aadhaar={broker?.aadhaar ?? undefined}
             canEdit={canAdminEdit}
@@ -166,6 +168,9 @@ export default function Plot() {
             email={customer?.email ?? undefined}
             address={customer?.address ?? undefined}
             customerId={customer?.customer_id}
+            saleId={sale?.sale_id}
+            societyId={society ?? undefined}
+            linkedSalesCount={customer?.linked_sales_count}
             canEdit={Boolean(customer)}
             canEditPan={canAdminEdit}
             onUpdated={load}

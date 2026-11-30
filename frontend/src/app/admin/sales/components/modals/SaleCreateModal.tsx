@@ -32,6 +32,7 @@ type FormState = {
   customer_name: string
   total_value: string
   commission_amount: string
+  payment_plan: "30:10:60" | "30:70" | "40:60"
 }
 
 // handles sale create modal functionality
@@ -55,6 +56,7 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
     customer_name: "",
     total_value: "",
     commission_amount: "",
+    payment_plan: "30:10:60",
   })
 
   const [loading, setLoading] = useState(false)
@@ -112,6 +114,7 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
         broker_id: Number(form.broker_id),
         customer_id: Number(form.customer_id),
         total_value: parseFormattedNumber(form.total_value),
+        payment_plan: form.payment_plan,
         commission_amount: form.commission_amount
           ? parseFormattedNumber(form.commission_amount)
           : undefined,
@@ -231,6 +234,8 @@ export default function SaleCreateModal({ onClose, onSuccess }: Props) {
               className="border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
+
+          <div className="col-span-2 flex flex-col gap-1"><label className="text-sm text-gray-600">Payment structure *</label><select value={form.payment_plan} onChange={e => setForm({ ...form, payment_plan: e.target.value as FormState["payment_plan"] })} className="rounded-md border border-gray-300 p-2 text-sm"><option value="30:10:60">30:10:60 — ATS / Superstructure / Registry</option><option value="30:70">30:70 — ATS / Superstructure</option><option value="40:60">40:60 — ATS / Superstructure</option></select></div>
 
           {/* Error */}
           {error && (

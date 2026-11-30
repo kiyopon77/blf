@@ -1,5 +1,10 @@
 # Changelog
 
+- Separated sale-specific broker assignment from shared broker master editing.
+- Protected customer records shared across properties and added existing/fresh customer replacement with an optional password-confirmed move of the former primary to co-applicant.
+- Replaced blank PAN/Aadhaar edit fields with explicit Add/Edit and Save controls, password confirmation, masked display, and `N/A` when missing.
+- Required payment-structure selection in every sale-creation flow and automatically allocated ATS, Superstructure, and Registry amounts from the selected structure.
+
 - Fixed production customer creation and sale creation by aligning the customer KYC model with PostgreSQL's `kyc_status` enum.
 - Improved plot details with password-confirmed PAN/Aadhaar editing, N/A for missing identity fields, masked-last-four Aadhaar display, View/Hide identity controls, sequential milestone states, and milestone placement directly after Floor & Value.
 - Made dashboard hover history compact with only the latest two entries, added current/done/upcoming milestone context, and added indicators for HOLDs without sales and SOLD units missing a sale value.

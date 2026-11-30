@@ -366,6 +366,7 @@ export default function InventorySheetPage() {
               broker_id: broker.broker_id,
               customer_id: customer.customer_id,
               total_value: imported.totalValue ?? 0,
+              payment_plan: "30:10:60",
               payments: imported.tokenTotal || imported.tokenPaid ? [{ milestone: "TOKEN", total_amount: imported.tokenTotal, paid_amount: imported.tokenPaid }] : undefined,
             })
             if (imported.status === "SOLD" || imported.status === "INVESTOR_UNIT") await updateSaleStatus(sale.sale_id, imported.status)
@@ -758,7 +759,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 function StatusWorkflowDrawer({ societyId, workflow, floors, onClose, onComplete }: { societyId: number; workflow: NonNullable<StatusWorkflow>; floors: Floor[]; onClose: () => void; onComplete: (message: string) => void }) {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [brokers, setBrokers] = useState<Broker[]>([])
-  const [form, setForm] = useState({ customerId: "", brokerId: "", totalValue: "", commission: "", tokenAmount: "", tokenPaid: "" })
+  const [form, setForm] = useState({ customerId: "", brokerId: "", totalValue: "", commission: "", tokenAmount: "", tokenPaid: "", paymentPlan: "30:10:60" })
   const [loadingOptions, setLoadingOptions] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
@@ -805,6 +806,7 @@ function StatusWorkflowDrawer({ societyId, workflow, floors, onClose, onComplete
               customer_id: Number(form.customerId),
               broker_id: Number(form.brokerId),
               total_value: Number(form.totalValue),
+              payment_plan: form.paymentPlan as "30:10:60" | "30:70" | "40:60",
               commission_amount: Number(form.commission) || null,
               payments: tokenTotal || tokenPaid ? [{ milestone: "TOKEN", total_amount: tokenTotal, paid_amount: tokenPaid }] : undefined,
             })
@@ -830,6 +832,7 @@ function StatusWorkflowDrawer({ societyId, workflow, floors, onClose, onComplete
       {needsNewSale ? <>
         <label className="block"><span className="mb-1 block font-semibold">Customer / investor *</span><select disabled={loadingOptions} value={form.customerId} onChange={(event) => updateForm("customerId", event.target.value)} className="h-10 w-full rounded border border-gray-300 bg-white px-3"><option value="">Select customer</option>{customers.map((customer) => <option key={customer.customer_id} value={customer.customer_id}>{customer.full_name || `Customer ${customer.customer_id}`} {customer.pan ? `· ${customer.pan}` : ""}</option>)}</select></label>
         <label className="block"><span className="mb-1 block font-semibold">Broker *</span><select disabled={loadingOptions} value={form.brokerId} onChange={(event) => updateForm("brokerId", event.target.value)} className="h-10 w-full rounded border border-gray-300 bg-white px-3"><option value="">Select broker</option>{brokers.map((broker) => <option key={broker.broker_id} value={broker.broker_id}>{broker.broker_name || `Broker ${broker.broker_id}`} {broker.phone ? `· ${broker.phone}` : ""}</option>)}</select></label>
+        <label className="block"><span className="mb-1 block font-semibold">Payment structure *</span><select value={form.paymentPlan} onChange={(event) => updateForm("paymentPlan", event.target.value)} className="h-10 w-full rounded border border-gray-300 bg-white px-3"><option value="30:10:60">30:10:60 — ATS / Superstructure / Registry</option><option value="30:70">30:70 — ATS / Superstructure</option><option value="40:60">40:60 — ATS / Superstructure</option></select></label>
         <div className="grid grid-cols-2 gap-3"><WorkflowInput label="Sale value *" value={form.totalValue} onChange={(value) => updateForm("totalValue", value)} /><WorkflowInput label="Commission" value={form.commission} onChange={(value) => updateForm("commission", value)} /><WorkflowInput label="Token total" value={form.tokenAmount} onChange={(value) => updateForm("tokenAmount", value)} /><WorkflowInput label="Token paid" value={form.tokenPaid} onChange={(value) => updateForm("tokenPaid", value)} /></div>
       </> : <p className="rounded border border-gray-200 bg-white p-3 text-gray-700">Existing active sale records will be updated; customer and payment records will be preserved.</p>}
       {selectedFloors.length > 1 && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">The same customer, broker and financial values will be applied to every selected unit that does not already have an active sale.</p>}

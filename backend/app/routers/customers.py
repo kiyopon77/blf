@@ -17,6 +17,7 @@ def customer_response(customer: Customer) -> dict:
     clear_pan = decrypt_value(customer.pan_encrypted) or normalize_pan(customer.pan)
     data["pan"] = mask_pan(clear_pan)
     data["aadhaar"] = mask_aadhaar(decrypt_value(customer.aadhaar_encrypted))
+    data["linked_sales_count"] = len({sale.floor_id for sale in customer.sales})
     return data
 
 

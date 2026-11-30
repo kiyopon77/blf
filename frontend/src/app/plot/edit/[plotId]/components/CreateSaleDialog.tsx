@@ -37,6 +37,7 @@ export function CreateSaleDialog({
     customer_id: customerId,
     total_value: "",
     commission_amount: "",
+    payment_plan: "30:10:60" as "30:10:60" | "30:70" | "40:60",
   })
 
   // Pre-fill from existing form selections when dialog opens
@@ -63,13 +64,14 @@ export function CreateSaleDialog({
         broker_id: form.broker_id!,
         customer_id: form.customer_id!,
         total_value: parseFloat(form.total_value),
+        payment_plan: form.payment_plan,
         commission_amount: form.commission_amount
           ? parseFloat(form.commission_amount)
           : undefined,
       })
       message.success("Sale created — payment milestones unlocked!")
       onCreated(sale)
-      setForm({ broker_id: null, customer_id: null, total_value: "", commission_amount: "" })
+      setForm({ broker_id: null, customer_id: null, total_value: "", commission_amount: "", payment_plan: "30:10:60" })
       onClose()
     } catch {
       message.error("Failed to create sale")
@@ -112,6 +114,7 @@ export function CreateSaleDialog({
       )}
 
       <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1"><label className="text-xs font-semibold text-gray-500">PAYMENT STRUCTURE *</label><Select value={form.payment_plan} onChange={val => setForm(f => ({ ...f, payment_plan: val }))} options={[{value:"30:10:60",label:"30:10:60 — ATS / Superstructure / Registry"},{value:"30:70",label:"30:70 — ATS / Superstructure"},{value:"40:60",label:"40:60 — ATS / Superstructure"}]} className="w-full h-10" /></div>
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-gray-500">
             BROKER <span className="text-red-500">*</span>

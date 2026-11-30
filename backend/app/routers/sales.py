@@ -8,7 +8,8 @@ from app.models.plot import Plot
 from app.models.payment import Payment, MilestoneType, MilestoneStatus
 from app.models.broker import Broker
 from app.models.customer import Customer
-from app.schemas.sale import SaleCreate, SaleStatusUpdate, SaleResponse, SaleDetailResponse, SaleUpdate, FloorInfoResponse, FloorCodeSaleResponse
+from app.models.coapplicant import CoApplicant
+from app.schemas.sale import SaleCreate, SaleStatusUpdate, SaleResponse, SaleDetailResponse, SaleUpdate, FloorInfoResponse, FloorCodeSaleResponse, MoveCustomerToCoApplicant
 from app.schemas.payment import PaymentResponse
 from app.models.hold import FloorHold, HoldStatus
 from typing import List, Optional
@@ -131,7 +132,7 @@ def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(re
         raise HTTPException(status_code=400, detail="Floor already has an active sale")
 
     # ✅ create sale
-    sale = Sale(**data.model_dump(exclude={"payments"}))
+    sale = Sale(**data.model_dump(exclude={"payments", "payment_plan"}))
     db.add(sale)
     db.flush()
 
@@ -191,6 +192,26 @@ def create_sale(data: SaleCreate, db: Session = Depends(get_db), user=Depends(re
                     payment.paid_at = payload.paid_at or datetime.utcnow()
                 else:
                     payment.paid_at = None
+
+    ratios = {
+        "30:10:60": {MilestoneType.ATS: 30, MilestoneType.SUPERSTRUCTURE: 10, MilestoneType.REGISTRY: 60},
+        "30:70": {MilestoneType.ATS: 30, MilestoneType.SUPERSTRUCTURE: 70},
+        "40:60": {MilestoneType.ATS: 40, MilestoneType.SUPERSTRUCTURE: 60},
+    }
+    plan_value = data.payment_plan.value
+    token = payments_by_milestone[MilestoneType.TOKEN]
+    token_total = float(token.total_amount or 0)
+    ats_allocation = float(data.total_value) * ratios[plan_value][MilestoneType.ATS] / 100
+    if token_total > ats_allocation:
+        raise HTTPException(status_code=400, detail="Token total cannot exceed the ATS allocation")
+    for milestone, payment in payments_by_milestone.items():
+        payment.mratio = data.payment_plan
+        if milestone == MilestoneType.TOKEN:
+            continue
+        ratio = ratios[plan_value].get(milestone)
+        payment.total_amount = (float(data.total_value) * ratio / 100) if ratio is not None else 0
+        if milestone == MilestoneType.ATS:
+            payment.total_amount = max(float(payment.total_amount) - token_total, 0)
 
     db.commit()
     db.refresh(sale)
@@ -257,8 +278,40 @@ def update_sale(sale_id: int, data: SaleUpdate, db: Session = Depends(get_db), a
     sale = db.query(Sale).filter(Sale.sale_id == sale_id).first()
     if not sale:
         raise HTTPException(status_code=404, detail="Sale not found")
-    for key, value in data.model_dump(exclude_none=True).items():
+    ensure_society_access(admin, sale.floor.plot.society_id)
+    values = data.model_dump(exclude_none=True)
+    if "broker_id" in values:
+        broker = db.query(Broker).filter(Broker.broker_id == values["broker_id"]).first()
+        if not broker or broker.society_id != sale.floor.plot.society_id:
+            raise HTTPException(status_code=400, detail="Broker must belong to the same society")
+    if "customer_id" in values:
+        customer = db.query(Customer).filter(Customer.customer_id == values["customer_id"]).first()
+        if not customer or customer.society_id != sale.floor.plot.society_id:
+            raise HTTPException(status_code=400, detail="Customer must belong to the same society")
+    for key, value in values.items():
         setattr(sale, key, value)
+    db.commit()
+    db.refresh(sale)
+    return sale
+
+
+@router.post("/{sale_id}/move-customer-to-coapplicant", response_model=SaleResponse)
+def move_customer_to_coapplicant(sale_id: int, data: MoveCustomerToCoApplicant, db: Session = Depends(get_db), admin=Depends(require_admin), x_reauth_token: Optional[str] = Header(default=None)):
+    validate_recent_password(admin, x_reauth_token)
+    sale = db.query(Sale).filter(Sale.sale_id == sale_id).with_for_update().first()
+    if not sale:
+        raise HTTPException(status_code=404, detail="Sale not found")
+    ensure_society_access(admin, sale.floor.plot.society_id)
+    old_customer = sale.customer
+    new_customer = db.query(Customer).filter(Customer.customer_id == data.new_primary_customer_id).first()
+    if not new_customer or new_customer.society_id != old_customer.society_id:
+        raise HTTPException(status_code=400, detail="New primary customer must belong to the same society")
+    if new_customer.customer_id == old_customer.customer_id:
+        raise HTTPException(status_code=400, detail="Select a different primary customer")
+    existing = db.query(CoApplicant).filter(CoApplicant.customer_id == new_customer.customer_id, CoApplicant.full_name == old_customer.full_name, CoApplicant.phone == old_customer.phone).first()
+    if not existing:
+        db.add(CoApplicant(customer_id=new_customer.customer_id, full_name=old_customer.full_name or "Unnamed customer", phone=old_customer.phone, email=old_customer.email, address=old_customer.address, kyc_status=old_customer.kyc_status))
+    sale.customer_id = new_customer.customer_id
     db.commit()
     db.refresh(sale)
     return sale

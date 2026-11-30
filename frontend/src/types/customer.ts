@@ -12,6 +12,7 @@ export interface Customer {
   address: string | null
   kyc_status: KYCStatus
   created_at: string
+  linked_sales_count?: number
 }
 
 export interface CreateCustomerDTO {

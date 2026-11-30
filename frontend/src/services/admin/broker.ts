@@ -20,6 +20,9 @@ export interface UpdateBrokerPayload {
   phone?: string | null
   user_id?: number | null
   society_id?: number | null
+  company_name?: string | null
+  email?: string | null
+  kyc_status?: "PENDING" | "DONE"
   pan?: string | null
   aadhaar?: string | null
 }
